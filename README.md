@@ -179,7 +179,7 @@ The model favors normalization for auditability (status events, messages) while 
 ## Development Setup
 
 ### Prerequisites
-- .NET 9.0 SDK
+- .NET 8.0 SDK
 
 ### Running the Application
 1. Clone the repository
