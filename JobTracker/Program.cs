@@ -1,5 +1,6 @@
 using JobTracker.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -7,12 +8,15 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
-// Add NSwag OpenAPI services
-builder.Services.AddOpenApiDocument(config =>
+// Add Swashbuckle OpenAPI services
+builder.Services.AddSwaggerGen(config =>
 {
-    config.Title = "JobTracker API";
-    config.Version = "v1";
-    config.Description = "A .NET Web API for tracking job applications, companies, and user information";
+    config.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "JobTracker API",
+        Version = "v1",
+        Description = "A .NET Web API for tracking job applications, companies, and user information"
+    });
 });
 
 builder.Services.AddDbContext<JobTrackerDbContext>(options =>
@@ -23,12 +27,12 @@ var app = builder.Build();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.UseOpenApi();
-    app.UseSwaggerUi(config =>
+    app.UseSwagger();
+    app.UseSwaggerUI(config =>
     {
+        config.SwaggerEndpoint("/swagger/v1/swagger.json", "JobTracker API v1");
+        config.RoutePrefix = "swagger";
         config.DocumentTitle = "JobTracker API Documentation";
-        config.Path = "/swagger";
-        config.DocumentPath = "/swagger/v1/swagger.json";
     });
 }
 

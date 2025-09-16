@@ -189,16 +189,16 @@ The model favors normalization for auditability (status events, messages) while 
 5. The API will be available at `https://localhost:7226` (HTTPS) or `http://localhost:5138` (HTTP)
 
 ### API Documentation
-The project uses **NSwag** for OpenAPI documentation generation and SwaggerUI hosting:
+The project uses **Swashbuckle** for OpenAPI documentation generation and SwaggerUI hosting:
 
 - **Swagger UI**: Available at `/swagger` when running in Development mode
 - **OpenAPI JSON**: Available at `/swagger/v1/swagger.json`
-- **Build-time Generation**: OpenAPI specification is automatically generated during build process
+- **Runtime Generation**: OpenAPI specification is automatically generated at runtime
 
 #### Features
 - Interactive API documentation with SwaggerUI
 - Automatic OpenAPI 3.0 specification generation
-- Build-time OpenAPI generation for CI/CD integration
+- Clean and reliable documentation generation
 - Comprehensive endpoint documentation with request/response schemas
 - Try-it-out functionality for testing endpoints directly from the UI
 
@@ -289,3 +289,8 @@ dotnet outdated -u --project tests/JobTracker.Tests/JobTracker.Tests.csproj
 - Always test thoroughly after dependency updates
 - Review breaking changes for major version updates
 - Consider running updates on a separate branch for larger projects
+
+
+## Roadmap
+- [ ] Client code generation through [Orval](https://orval.dev/guides/react-query?utm_source=chatgpt.com)
+- [ ] Simple frontend based on that client code
