@@ -4,63 +4,175 @@ This software's objective is to serve as a collaborative platform for job applic
 I built this first of all so that I could collaborate with AI agents in my Job Application pipeline thus offering a playground for hybrid AI + Human work.
 
 ## Data Model
-a Job has the following properties
-- ID
-- External IDs
-- Company
-    - Link on offer
-    - Company ID (as matched by our algorithms)
+This section defines the conceptual model and core entities. Design goals: multi‑tenant collaboration, AI + human augmentation, clear provenance, and extensibility for ingestion pipelines.
+
+### Tenancy & Visibility
+Two visibility classes:
+1. Public (globally visible): Ingested `Company` and public `JobPosting` records.
+2. Organization‑scoped: User‑created `JobPosting`s, `Application`s, `Conversation`s, `Attachment`s, and internal enrichment artifacts. Every org‑scoped entity carries `OrganizationId`.
+
+Users may belong to multiple organizations via membership records. Authorization will typically enforce that a user can only mutate entities within orgs they are a member of (except public read). Future: row‑level policies / ABAC.
+
+### Core Entities
+
+#### JobPosting
+Represents an externally advertised role or an internally tracked opportunity.
+Fields:
+- Id (PK)
+- OrganizationId (nullable for public / ingested postings)
+- CompanyId (FK Company)
 - Title
-- Description
-- Application Procedure (Used to determine which agents used to apply)
-- Location
-- Workload
-- Contract Type
-- Languages
-- Publication Date
-- Salary Bracket
+- Description (Markdown, with optional LanguageCode)
+- ApplicationProcedure: { Link (URL), Type (enum ApplicationType) }
+- Location (freeform now; future: structured geolocation)
+- WorkloadFte (decimal 0–1; derived from “Workload”)
+- ContractType (enum)
+- SpokenLanguageRequirements [LanguageRequirement]
+- PublishedAt (UTC)
+- SalaryRange { Min, Max, Currency (ISO 4217), Period = Annual }
+- ExternalIds [ExternalId]
+- CreatedAt / UpdatedAt
+- ArchivedAt (nullable)
 
-A Company has the following properties
-- ID
-- External IDs
-- Title
-- Description
-- Location
-- Number of Employees
+Relationships:
+- Company (M:1)
+- Applications (1:M)
 
-A Contact has the following properties
-- ID
-- Company ID
-- Name (first and last)
-- email
-- phone
-
-A job application has the following properties
-- ID
-- CV URI (probably in a blob storage)
-- Resume URI (probably in a blob storage)
-- Questions and Answers (this are filled in as pairs depending on what was requested in the form)
-
-a Communication has the following properties
-- ID
-- Type (email, phone, text, LinkedIn)
-- From (Contact ID)
-- To (User ID)
-- Date
-- Content
-
-An Interview has the following properties
-- ID
-- Conversation
-    - message (from, content) (looks like a text chat)
-
-A User (can be human or AI)
-- ID
+#### Company
+Fields:
+- Id
 - Name
-- Type (Human, AI)
-- Organization IDs
+- Description
+- Location (freeform)
+- EmployeeCount (nullable)
+- ExternalIds [ExternalId]
+- CreatedAt / UpdatedAt
+- ArchivedAt
 
-An Organization (Groups Users)
-- ID
-- Name
+Relationships:
+- JobPostings (1:M)
+- Contacts (1:M)
+
+#### Contact
+Represents a person associated with a single Company (simplified; no historical moves yet).
+Fields: Id, CompanyId, FirstName, LastName, Email, Phone, RoleTitle, CreatedAt, UpdatedAt, ArchivedAt.
+
+#### User
+Can be Human or AI agent.
+Fields: Id, DisplayName, Type (Human|AI), CreatedAt, UpdatedAt, Active, ArchivedAt.
+
+#### Organization
+Fields: Id, Name, CreatedAt, ArchivedAt.
+
+#### UserOrganization (Membership)
+Junction for many‑to‑many membership.
+Fields: UserId, OrganizationId, Role (Owner|Member|Automation), JoinedAt, ArchivedAt.
+
+#### Application
+Represents one submission attempt for a JobPosting by a User. Multiple Applications per JobPosting & User are allowed (e.g., spontaneous + tailored follow‑up). Includes assignable ownership within the org for workflow.
+Fields:
+- Id
+- OrganizationId (FK)
+- JobPostingId (FK)
+- ApplicantUserId (FK User)
+- Title (e.g., “Spontaneous – May 2025”)
+- Status (enum ApplicationStatus)
+- StatusChangedAt
+- AssignedToUserId (nullable; current handler – AI or human)
+- SubmittedAt (nullable until actually sent)
+- ExternalIds [ExternalId]
+- CreatedAt / UpdatedAt / ArchivedAt
+
+Relationships:
+- JobPosting (M:1)
+- ApplicantUser (M:1 User)
+- Questions (1:M ApplicationQuestion)
+- Attachments (M:N via AttachmentLink)
+- StatusHistory (1:M ApplicationStatusEvent)
+- Conversations (1:M Conversation)
+
+#### ApplicationQuestion
+Stores structured Q&A prompts.
+Fields: Id, ApplicationId, Prompt, Answer, Source (Form|Manual|AI), OrderIndex, CreatedAt, UpdatedAt.
+
+#### Attachment
+Generic file / document reference.
+Fields: Id, OrganizationId (nullable for public), Uri, Type (enum AttachmentType), MimeType, Hash (integrity), CreatedAt, UploadedByUserId (nullable if ingested), GeneratedBy (Human|AI), ArchivedAt.
+
+#### AttachmentLink
+Associates Attachments to parent entities (e.g., Application, JobPosting) without duplicating rows.
+Fields: Id, AttachmentId, EntityType, EntityId, CreatedAt.
+
+#### Conversation
+Unified channel for communications & interviews (email threads, chat, phone notes, in‑person interview transcripts).
+Fields:
+- Id
+- OrganizationId
+- ApplicationId (FK)
+- Type (enum ConversationType) e.g., General, Interview, OfferNegotiation
+- Channel (enum Channel) e.g., Email, LinkedIn, PhoneCall, InPerson, Chat
+- StartedAt, ClosedAt (nullable)
+- CreatedAt / UpdatedAt / ArchivedAt
+
+#### Message
+Fields: Id, ConversationId, FromUserId (nullable), FromContactId (nullable), SentAt, Content (Markdown/plain), GeneratedBy (Human|AI), ConfidenceScore (nullable), Provenance (JSON), CreatedAt.
+
+#### ApplicationStatusEvent
+Immutable audit of status transitions.
+Fields: Id, ApplicationId, FromStatus, ToStatus, ChangedAt, ChangedByUserId (nullable if AI), Reason (nullable), Metadata (JSON).
+
+#### EventLog
+Generic audit events beyond status: Created, Updated, Archived, AttachmentAdded, AssignmentChanged, AIActionPerformed.
+Fields: Id, EntityType, EntityId, EventType, ActorUserId (nullable), OccurredAt, Metadata (JSON), CorrelationId.
+
+### Structured / Value Types
+ExternalId { System, Value }
+LanguageRequirement { LanguageCode (ISO 639‑1), Level (enum LanguageLevel) }
+SalaryRange { Min, Max, Currency, Period }
+
+### Enumerations
+- ApplicationType: LinkedInEasyApply, ExternalPortal, InternalATS, GenericForm
+- ContractType: Permanent, Internship, Contractor, FixedTerm
+- ApplicationStatus: Draft, Preparing, Submitted, Screening, Interviewing, Offer, Hired, Rejected, Withdrawn
+- ConversationType: General, Interview, OfferNegotiation, FollowUp
+- Channel: Email, LinkedIn, PhoneCall, InPerson, Chat, System
+- AttachmentType: Resume, CoverLetter, Portfolio, Transcript, Other
+- LanguageLevel: Basic, Conversational, Professional, Native
+- GeneratedBy: Human, AI
+
+### Relationships (Cardinality Overview)
+Company (1) ── (M) JobPosting
+Company (1) ── (M) Contact
+JobPosting (1) ── (M) Application
+Application (1) ── (M) ApplicationQuestion
+Application (1) ── (M) Conversation
+Conversation (1) ── (M) Message
+Application (1) ── (M) ApplicationStatusEvent
+User (M) ── (M) Organization (via UserOrganization)
+Entity (1) ── (M) EventLog
+Attachment (M) ── (M) (Entities) via AttachmentLink
+
+### Lifecycle & Auditing
+All mutable entities include CreatedAt, UpdatedAt, and optional ArchivedAt for soft deletion. State transitions for Applications are immutable via ApplicationStatusEvent. EventLog provides extensible auditing and correlation for multi‑step AI + human workflows. AI provenance captured through GeneratedBy + optional ConfidenceScore + Metadata.
+
+### AI & Automation Considerations
+- Messages, Attachments, Answers can be AI generated; provenance stored.
+- Assignment model supports routing: initial AI drafting then human submission.
+- Future: scoring agents can enrich Applications (stored as separate enrichment events rather than mutating base rows).
+
+### Performance & Scaling Notes (Early Thoughts)
+- High write volume expected in Messages & EventLog → index (ConversationId, SentAt) and (EntityType, EntityId, OccurredAt).
+- Attachments stored out‑of‑band (object storage) addressed by immutable Uri + Hash.
+- Status transitions append‑only → suitable for event sourcing of Application aggregate.
+
+### Deferred / Future Considerations
+- Privacy & PII handling (encryption at rest for Contact + Message content if required).
+- Consent / lawful basis tracking for Contact data.
+- Company & JobPosting deduplication handled upstream by ingestion pipeline (not in this service).
+- Localization of descriptions; fallback strategy.
+- Search indexing model (e.g., projection tables or external search service).
+- Role‑based access control granularity beyond membership Role.
+
+### Rationale Summary
+The model favors normalization for auditability (status events, messages) while keeping value objects (language requirements, external IDs) inline for developer ergonomics. Conversations unify communications and interviews, reducing surface area. Public vs org‑scoped split enables shared ingestion while preserving collaborative privacy.
 
