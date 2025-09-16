@@ -232,3 +232,40 @@ dotnet test --logger "console;verbosity=detailed"
 # Run tests in specific project
 dotnet test tests/JobTracker.Tests/JobTracker.Tests.csproj
 ```
+
+### Dependency Management
+
+The project uses `dotnet-outdated` to keep dependencies current and maintain security. This tool helps identify and update NuGet packages to their latest versions.
+
+#### Installation
+```bash
+# Install the global tool (one-time setup)
+dotnet tool install --global dotnet-outdated-tool
+```
+
+#### Updating the Tool
+```bash
+# Keep the tool itself updated
+dotnet tool update --global dotnet-outdated-tool
+```
+
+#### Usage
+```bash
+# Check for outdated packages and update them automatically
+dotnet outdated -u
+
+# Just check without updating (dry run)
+dotnet outdated
+
+# Update packages in specific project
+dotnet outdated -u --project JobTracker/JobTracker.csproj
+
+# Update test project dependencies
+dotnet outdated -u --project tests/JobTracker.Tests/JobTracker.Tests.csproj
+```
+
+#### Best Practices
+- Run `dotnet outdated -u` regularly to keep dependencies current
+- Always test thoroughly after dependency updates
+- Review breaking changes for major version updates
+- Consider running updates on a separate branch for larger projects
