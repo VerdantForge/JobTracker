@@ -186,7 +186,27 @@ The model favors normalization for auditability (status events, messages) while 
 2. Navigate to the project directory
 3. Run `dotnet restore` to restore dependencies
 4. Run `dotnet run --project JobTracker` to start the API
-5. The API will be available at `https://localhost:5001` or `http://localhost:5000`
+5. The API will be available at `https://localhost:7226` (HTTPS) or `http://localhost:5138` (HTTP)
+
+### API Documentation
+The project uses **NSwag** for OpenAPI documentation generation and SwaggerUI hosting:
+
+- **Swagger UI**: Available at `/swagger` when running in Development mode
+- **OpenAPI JSON**: Available at `/swagger/v1/swagger.json`
+- **Build-time Generation**: OpenAPI specification is automatically generated during build process
+
+#### Features
+- Interactive API documentation with SwaggerUI
+- Automatic OpenAPI 3.0 specification generation
+- Build-time OpenAPI generation for CI/CD integration
+- Comprehensive endpoint documentation with request/response schemas
+- Try-it-out functionality for testing endpoints directly from the UI
+
+#### Accessing Documentation
+When running the application in Development mode:
+1. Start the application: `dotnet run --project JobTracker`
+2. Open your browser to: `http://localhost:5138/swagger`
+3. Explore and test the API endpoints interactively
 
 ### Debugging in Visual Studio Code
 
