@@ -176,3 +176,59 @@ All mutable entities include CreatedAt, UpdatedAt, and optional ArchivedAt for s
 ### Rationale Summary
 The model favors normalization for auditability (status events, messages) while keeping value objects (language requirements, external IDs) inline for developer ergonomics. Conversations unify communications and interviews, reducing surface area. Public vs org‑scoped split enables shared ingestion while preserving collaborative privacy.
 
+## Development Setup
+
+### Prerequisites
+- .NET 9.0 SDK
+
+### Running the Application
+1. Clone the repository
+2. Navigate to the project directory
+3. Run `dotnet restore` to restore dependencies
+4. Run `dotnet run --project JobTracker` to start the API
+5. The API will be available at `https://localhost:5001` or `http://localhost:5000`
+
+### Debugging in Visual Studio Code
+
+The project now includes comprehensive debugging support with the following configurations:
+
+#### Available Debug Configurations
+1. **Launch JobTracker API** - Starts the API with automatic browser opening
+2. **Launch JobTracker API (No Browser)** - Starts the API without opening browser
+3. **Attach to JobTracker** - Attaches debugger to running process
+4. **Debug Tests** - Runs unit tests with debugging support
+
+#### Key Features
+- Full breakpoint support with IntelliSense
+- Inline variable inspection
+- Debug console with auto-completion
+- Automatic build before debugging
+- Environment variable configuration
+- Test debugging capabilities
+
+#### Quick Start Debugging
+1. Open the project in VS Code
+2. Press `F5` or go to Run and Debug panel
+3. Select "Launch JobTracker API" configuration
+4. Set breakpoints in your code
+5. The API will start and browser will open automatically
+
+#### Development Tasks
+Available via Command Palette (`Ctrl+Shift+P`) → "Tasks: Run Task":
+- **build** - Build the project
+- **test** - Run all tests
+- **watch** - Run with file watching
+- **clean** - Clean build artifacts
+- **restore** - Restore NuGet packages
+
+### Running Tests
+```bash
+# Run all tests
+dotnet test
+
+# Run tests with detailed output
+dotnet test --logger "console;verbosity=detailed"
+
+# Run tests in specific project
+dotnet test tests/JobTracker.Tests/JobTracker.Tests.csproj
+```
