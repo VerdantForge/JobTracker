@@ -25,5 +25,8 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
         });
 
         builder.Navigation("_externalIds").UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        // Ignore the public ExternalIds property since we're using the private _externalIds field
+        builder.Ignore(c => c.ExternalIds);
     }
 }

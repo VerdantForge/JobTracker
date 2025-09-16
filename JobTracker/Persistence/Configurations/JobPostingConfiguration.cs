@@ -16,7 +16,7 @@ public class JobPostingConfiguration : IEntityTypeConfiguration<JobPosting>
         builder.Property(j => j.DescriptionLanguageCode).HasMaxLength(5);
         builder.Property(j => j.ApplicationLink).HasMaxLength(1000);
         builder.Property(j => j.Location).HasMaxLength(500);
-        builder.Property(j => j.WorkloadFte).HasPrecision(4,3);
+        builder.Property(j => j.WorkloadFte).HasPrecision(4, 3);
 
         builder.HasOne(j => j.Company)
             .WithMany(c => c.JobPostings)
@@ -42,10 +42,14 @@ public class JobPostingConfiguration : IEntityTypeConfiguration<JobPosting>
         });
         builder.Navigation("_spokenLanguageRequirements").UsePropertyAccessMode(PropertyAccessMode.Field);
 
+        // Ignore the public collections since we're using the private fields
+        builder.Ignore(j => j.ExternalIds);
+        builder.Ignore(j => j.SpokenLanguageRequirements);
+
         builder.OwnsOne(j => j.SalaryRange, sr =>
         {
-            sr.Property(p => p.Min).HasPrecision(18,2);
-            sr.Property(p => p.Max).HasPrecision(18,2);
+            sr.Property(p => p.Min).HasPrecision(18, 2);
+            sr.Property(p => p.Max).HasPrecision(18, 2);
             sr.Property(p => p.Currency).HasMaxLength(3);
             sr.Property(p => p.Period).HasConversion<string>().HasMaxLength(20);
         });
