@@ -1,0 +1,182 @@
+using JobTracker.Domain.Entities;
+using JobTracker.Domain.ValueObjects;
+using JobTracker.DTOs;
+
+namespace JobTracker.Mappings;
+
+public static class EntityMappingExtensions
+{
+    // User mappings
+    public static UserDto ToDto(this User user)
+    {
+        return new UserDto(
+            user.Id,
+            user.DisplayName,
+            user.Type,
+            user.Active,
+            user.CreatedAt,
+            user.UpdatedAt,
+            user.ArchivedAt
+        );
+    }
+
+    public static User ToEntity(this CreateUserDto dto)
+    {
+        return new User
+        {
+            DisplayName = dto.DisplayName,
+            Type = dto.Type,
+            Active = dto.Active
+        };
+    }
+
+    // Company mappings
+    public static CompanyDto ToDto(this Company company)
+    {
+        return new CompanyDto(
+            company.Id,
+            company.Name,
+            company.Description,
+            company.Location,
+            company.EmployeeCount,
+            company.ExternalIds.Select(e => e.ToDto()).ToList().AsReadOnly(),
+            company.CreatedAt,
+            company.UpdatedAt,
+            company.ArchivedAt
+        );
+    }
+
+    public static Company ToEntity(this CreateCompanyDto dto)
+    {
+        var company = new Company
+        {
+            Name = dto.Name,
+            Description = dto.Description,
+            Location = dto.Location,
+            EmployeeCount = dto.EmployeeCount
+        };
+
+        if (dto.ExternalIds != null)
+        {
+            foreach (var externalIdDto in dto.ExternalIds)
+            {
+                company.AddExternalId(ExternalId.Create(externalIdDto.System, externalIdDto.Value));
+            }
+        }
+
+        return company;
+    }
+
+    // JobPosting mappings
+    public static JobPostingDto ToDto(this JobPosting jobPosting)
+    {
+        return new JobPostingDto(
+            jobPosting.Id,
+            jobPosting.OrganizationId,
+            jobPosting.CompanyId,
+            jobPosting.Title,
+            jobPosting.Description,
+            jobPosting.DescriptionLanguageCode,
+            jobPosting.ApplicationLink,
+            jobPosting.ApplicationType,
+            jobPosting.Location,
+            jobPosting.WorkloadFte,
+            jobPosting.ContractType,
+            jobPosting.SpokenLanguageRequirements.Select(l => l.ToDto()).ToList().AsReadOnly(),
+            jobPosting.PublishedAt,
+            jobPosting.SalaryRange?.ToDto(),
+            jobPosting.ExternalIds.Select(e => e.ToDto()).ToList().AsReadOnly(),
+            jobPosting.Company?.ToDto(),
+            jobPosting.CreatedAt,
+            jobPosting.UpdatedAt,
+            jobPosting.ArchivedAt
+        );
+    }
+
+    public static JobPosting ToEntity(this CreateJobPostingDto dto)
+    {
+        var jobPosting = new JobPosting
+        {
+            OrganizationId = dto.OrganizationId,
+            CompanyId = dto.CompanyId ?? throw new ArgumentException("CompanyId is required"),
+            Title = dto.Title,
+            Description = dto.Description,
+            DescriptionLanguageCode = dto.DescriptionLanguageCode,
+            ApplicationLink = dto.ApplicationLink,
+            ApplicationType = dto.ApplicationType,
+            Location = dto.Location,
+            WorkloadFte = dto.WorkloadFte,
+            ContractType = dto.ContractType,
+            PublishedAt = dto.PublishedAt
+        };
+
+        if (dto.SalaryRange != null)
+        {
+            jobPosting.SetSalaryRange(dto.SalaryRange.ToEntity());
+        }
+
+        if (dto.SpokenLanguageRequirements != null)
+        {
+            foreach (var langReq in dto.SpokenLanguageRequirements)
+            {
+                jobPosting.AddLanguageRequirement(langReq.ToEntity());
+            }
+        }
+
+        if (dto.ExternalIds != null)
+        {
+            foreach (var externalIdDto in dto.ExternalIds)
+            {
+                jobPosting.AddExternalId(ExternalId.Create(externalIdDto.System, externalIdDto.Value));
+            }
+        }
+
+        return jobPosting;
+    }
+
+    // ExternalId mappings
+    public static ExternalIdDto ToDto(this ExternalId externalId)
+    {
+        return new ExternalIdDto(externalId.System, externalId.Value);
+    }
+
+    // SalaryRange mappings
+    public static SalaryRangeDto ToDto(this SalaryRange salaryRange)
+    {
+        return new SalaryRangeDto(
+            salaryRange.Min,
+            salaryRange.Max,
+            salaryRange.Currency,
+            salaryRange.Period
+        );
+    }
+
+    public static SalaryRange ToEntity(this SalaryRangeDto dto)
+    {
+        return SalaryRange.Create(dto.Min, dto.Max, dto.Currency, dto.Period);
+    }
+
+    public static SalaryRange ToEntity(this SetSalaryRangeDto dto)
+    {
+        return SalaryRange.Create(dto.Min, dto.Max, dto.Currency, dto.Period);
+    }
+
+    // LanguageRequirement mappings
+    public static LanguageRequirementDto ToDto(this LanguageRequirement languageRequirement)
+    {
+        return new LanguageRequirementDto(
+            languageRequirement.LanguageCode,
+            languageRequirement.Level
+        );
+    }
+
+    public static LanguageRequirement ToEntity(this LanguageRequirementDto dto)
+    {
+        return LanguageRequirement.Create(dto.LanguageCode, dto.Level);
+    }
+
+    public static LanguageRequirement ToEntity(this AddLanguageRequirementDto dto)
+    {
+        return LanguageRequirement.Create(dto.LanguageCode, dto.Level);
+    }
+}
