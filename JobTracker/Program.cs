@@ -1,8 +1,18 @@
+using JobTracker.Middleware;
 using JobTracker.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Configure logging to capture more detailed information
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
+builder.Logging.AddDebug();
+if (builder.Environment.IsDevelopment())
+{
+    builder.Logging.SetMinimumLevel(LogLevel.Debug);
+}
 
 // Add services to the container.
 builder.Services.AddControllers()
@@ -49,6 +59,9 @@ builder.Services.AddDbContext<JobTrackerDbContext>(options =>
     options.UseInMemoryDatabase("JobTracker"));
 
 var app = builder.Build();
+
+// Add exception logging middleware early in the pipeline
+app.UseMiddleware<ExceptionLoggingMiddleware>();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
