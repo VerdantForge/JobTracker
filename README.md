@@ -293,4 +293,9 @@ dotnet outdated -u --project tests/JobTracker.Tests/JobTracker.Tests.csproj
 
 ## Roadmap
 - [ ] Client code generation through [Orval](https://orval.dev/guides/react-query?utm_source=chatgpt.com)
-- [ ] Simple frontend based on that client code
+- [x] Simple frontend based on that client code
+- [ ] Simple Ingestor for the JobUp platform
+- [ ] Persitance through Postgres EF connection
+- [ ] Assigning Applications to users
+- [ ] Refactor the frontend to deal with job postings and applications seperatly as was planned in the original specification
+- [ ] Selection User bot creation
