@@ -1,5 +1,43 @@
 import type { JobPosting, Company, CreateJobPostingDto, UpdateJobPostingDto } from '~/types/job';
-import { JobStatus } from '~/types/job';
+import type {
+    JobApplication,
+    CreateJobApplicationDto,
+    UpdateJobApplicationDto,
+    UpdateApplicationStatusDto,
+    AddApplicationNoteDto,
+    ScheduleFollowUpDto,
+    RecordFollowUpDto,
+    ApplicationStatus,
+    User
+} from '~/types/jobApplication';
+
+// Backend User DTOs
+export interface UserDto {
+    id: string;
+    displayName: string;
+    type: UserType;
+    active: boolean;
+    createdAt: string;
+    updatedAt: string;
+    archivedAt?: string;
+}
+
+export interface CreateUserDto {
+    displayName: string;
+    type?: UserType;
+    active?: boolean;
+}
+
+export interface UpdateUserDto {
+    displayName?: string;
+    type?: UserType;
+    active?: boolean;
+}
+
+export enum UserType {
+    Human = 0,
+    Bot = 1
+}
 
 const API_BASE_URL = 'http://localhost:5138/api';
 
@@ -24,26 +62,15 @@ async function handleResponse<T>(response: Response): Promise<T> {
 }
 
 export const jobApi = {
-    // Job Postings
+    // Job Postings - these are separate from applications
     async getJobPostings(): Promise<JobPosting[]> {
         const response = await fetch(`${API_BASE_URL}/jobpostings`);
-        const jobs = await handleResponse<JobPosting[]>(response);
-
-        // Add default status for kanban board - in a real app this would be stored in the backend
-        return jobs.map(job => ({
-            ...job,
-            status: getJobStatusFromStorage(job.id) || JobStatus.ToApply
-        }));
+        return handleResponse<JobPosting[]>(response);
     },
 
     async getJobPosting(id: string): Promise<JobPosting> {
         const response = await fetch(`${API_BASE_URL}/jobpostings/${id}`);
-        const job = await handleResponse<JobPosting>(response);
-
-        return {
-            ...job,
-            status: getJobStatusFromStorage(job.id) || JobStatus.ToApply
-        };
+        return handleResponse<JobPosting>(response);
     },
 
     async createJobPosting(data: CreateJobPostingDto): Promise<JobPosting> {
@@ -54,12 +81,7 @@ export const jobApi = {
             },
             body: JSON.stringify(data),
         });
-        const job = await handleResponse<JobPosting>(response);
-
-        return {
-            ...job,
-            status: JobStatus.ToApply
-        };
+        return handleResponse<JobPosting>(response);
     },
 
     async updateJobPosting(id: string, data: UpdateJobPostingDto): Promise<JobPosting> {
@@ -70,12 +92,7 @@ export const jobApi = {
             },
             body: JSON.stringify(data),
         });
-        const job = await handleResponse<JobPosting>(response);
-
-        return {
-            ...job,
-            status: getJobStatusFromStorage(job.id) || JobStatus.ToApply
-        };
+        return handleResponse<JobPosting>(response);
     },
 
     async deleteJobPosting(id: string): Promise<void> {
@@ -83,7 +100,90 @@ export const jobApi = {
             method: 'DELETE',
         });
         await handleResponse<void>(response);
-        removeJobStatusFromStorage(id);
+    },
+
+    // Job Applications - these have statuses and are what we track on the kanban
+    async getJobApplications(): Promise<JobApplication[]> {
+        const response = await fetch(`${API_BASE_URL}/jobapplications`);
+        return handleResponse<JobApplication[]>(response);
+    },
+
+    async getJobApplication(id: string): Promise<JobApplication> {
+        const response = await fetch(`${API_BASE_URL}/jobapplications/${id}`);
+        return handleResponse<JobApplication>(response);
+    },
+
+    async createJobApplication(data: CreateJobApplicationDto): Promise<JobApplication> {
+        const response = await fetch(`${API_BASE_URL}/jobapplications`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        });
+        return handleResponse<JobApplication>(response);
+    },
+
+    async updateJobApplication(id: string, data: UpdateJobApplicationDto): Promise<JobApplication> {
+        const response = await fetch(`${API_BASE_URL}/jobapplications/${id}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        });
+        return handleResponse<JobApplication>(response);
+    },
+
+    async updateApplicationStatus(id: string, data: UpdateApplicationStatusDto): Promise<JobApplication> {
+        const response = await fetch(`${API_BASE_URL}/jobapplications/${id}/status`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        });
+        return handleResponse<JobApplication>(response);
+    },
+
+    async addApplicationNote(id: string, data: AddApplicationNoteDto): Promise<JobApplication> {
+        const response = await fetch(`${API_BASE_URL}/jobapplications/${id}/notes`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        });
+        return handleResponse<JobApplication>(response);
+    },
+
+    async scheduleFollowUp(id: string, data: ScheduleFollowUpDto): Promise<JobApplication> {
+        const response = await fetch(`${API_BASE_URL}/jobapplications/${id}/follow-up/schedule`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        });
+        return handleResponse<JobApplication>(response);
+    },
+
+    async recordFollowUp(id: string, data: RecordFollowUpDto): Promise<JobApplication> {
+        const response = await fetch(`${API_BASE_URL}/jobapplications/${id}/follow-up/record`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        });
+        return handleResponse<JobApplication>(response);
+    },
+
+    async deleteJobApplication(id: string): Promise<void> {
+        const response = await fetch(`${API_BASE_URL}/jobapplications/${id}`, {
+            method: 'DELETE',
+        });
+        await handleResponse<void>(response);
     },
 
     // Companies
@@ -107,37 +207,84 @@ export const jobApi = {
         });
         return handleResponse<Company>(response);
     },
+
+    // Users
+    async getUsers(): Promise<UserDto[]> {
+        const response = await fetch(`${API_BASE_URL}/users`);
+        return handleResponse<UserDto[]>(response);
+    },
+
+    async getUser(id: string): Promise<UserDto> {
+        const response = await fetch(`${API_BASE_URL}/users/${id}`);
+        return handleResponse<UserDto>(response);
+    },
+
+    async createUser(data: CreateUserDto): Promise<UserDto> {
+        const response = await fetch(`${API_BASE_URL}/users`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        });
+        return handleResponse<UserDto>(response);
+    },
+
+    async updateUser(id: string, data: UpdateUserDto): Promise<void> {
+        const response = await fetch(`${API_BASE_URL}/users/${id}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        });
+        await handleResponse<void>(response);
+    },
+
+    async deleteUser(id: string): Promise<void> {
+        const response = await fetch(`${API_BASE_URL}/users/${id}`, {
+            method: 'DELETE',
+        });
+        await handleResponse<void>(response);
+    },
 };
 
-// Local storage helpers for job status (in a real app, this would be stored in the backend)
-function getJobStatusFromStorage(jobId: string): JobStatus | null {
-    try {
-        const stored = localStorage.getItem(`job-status-${jobId}`);
-        if (stored && Object.values(JobStatus).includes(stored as JobStatus)) {
-            return stored as JobStatus;
-        }
-        return null;
-    } catch {
-        return null;
-    }
+// Helper function to convert backend UserDto to frontend User type
+function convertUserDtoToUser(userDto: UserDto): User {
+    // Parse displayName to extract firstName and lastName
+    const nameParts = userDto.displayName.split(' ');
+    const firstName = nameParts[0] || '';
+    const lastName = nameParts.slice(1).join(' ') || '';
+
+    return {
+        id: userDto.id,
+        organizationId: '00000000-0000-0000-0000-000000000001', // Default org ID
+        email: `${firstName.toLowerCase()}.${lastName.toLowerCase()}@example.com`, // Generate email from name
+        firstName,
+        lastName,
+        role: 1, // UserRole.User
+        isActive: userDto.active,
+        externalIds: [],
+        createdAt: userDto.createdAt,
+        updatedAt: userDto.updatedAt,
+        archivedAt: userDto.archivedAt
+    };
 }
 
-export function setJobStatusInStorage(jobId: string, status: JobStatus): void {
-    try {
-        localStorage.setItem(`job-status-${jobId}`, status);
-    } catch {
-        // Handle localStorage errors gracefully
-    }
+// Helper function to get users in frontend User format
+export async function getUsers(): Promise<User[]> {
+    const userDtos = await jobApi.getUsers();
+    return userDtos.map(convertUserDtoToUser);
 }
 
-function removeJobStatusFromStorage(jobId: string): void {
-    try {
-        localStorage.removeItem(`job-status-${jobId}`);
-    } catch {
-        // Handle localStorage errors gracefully
-    }
+// Helper function to create user with frontend User format
+export async function createUser(firstName: string, lastName: string, email: string): Promise<User> {
+    const displayName = `${firstName} ${lastName}`;
+    const userDto = await jobApi.createUser({ displayName, type: UserType.Human, active: true });
+    return convertUserDtoToUser(userDto);
 }
 
-export function updateJobStatus(jobId: string, newStatus: JobStatus): void {
-    setJobStatusInStorage(jobId, newStatus);
+// Helper function to update application status
+export async function updateApplicationStatus(applicationId: string, newStatus: ApplicationStatus): Promise<JobApplication> {
+    return jobApi.updateApplicationStatus(applicationId, { status: newStatus });
 }

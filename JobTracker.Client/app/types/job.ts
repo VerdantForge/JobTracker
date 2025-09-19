@@ -18,8 +18,6 @@ export interface JobPosting {
     createdAt: string;
     updatedAt: string;
     archivedAt?: string;
-    // Custom status for kanban board
-    status: JobStatus;
 }
 
 export interface Company {
@@ -65,14 +63,6 @@ export enum ContractType {
     FixedTerm = 3
 }
 
-export enum JobStatus {
-    ToApply = 'to-apply',
-    Applied = 'applied',
-    Interview = 'interview',
-    Offer = 'offer',
-    Rejected = 'rejected',
-    Withdrawn = 'withdrawn'
-}
 
 export interface CreateJobPostingDto {
     companyId: string;
@@ -97,12 +87,4 @@ export interface UpdateJobPostingDto {
     workloadFte?: number;
     contractType?: ContractType;
     publishedAt?: string;
-}
-
-export interface JobNote {
-    id: string;
-    jobId: string;
-    content: string;
-    createdAt: string;
-    updatedAt: string;
 }

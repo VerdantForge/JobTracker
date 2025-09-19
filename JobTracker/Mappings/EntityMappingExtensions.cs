@@ -179,4 +179,73 @@ public static class EntityMappingExtensions
     {
         return LanguageRequirement.Create(dto.LanguageCode, dto.Level);
     }
+
+    // JobApplication mappings
+    public static JobApplicationDto ToDto(this JobApplication jobApplication)
+    {
+        return new JobApplicationDto(
+            jobApplication.Id,
+            jobApplication.OrganizationId,
+            jobApplication.JobPostingId,
+            jobApplication.ApplicantUserId,
+            jobApplication.AssignedToUserId,
+            jobApplication.Title,
+            jobApplication.Status,
+            jobApplication.StatusChangedAt,
+            jobApplication.SubmittedAt,
+            jobApplication.Notes,
+            jobApplication.CoverLetter,
+            jobApplication.Resume,
+            jobApplication.ApplicationSource,
+            jobApplication.ExpectedSalaryMin,
+            jobApplication.ExpectedSalaryMax,
+            jobApplication.SalaryCurrency,
+            jobApplication.LastFollowUpAt,
+            jobApplication.NextFollowUpAt,
+            jobApplication.InterviewDate,
+            jobApplication.InterviewNotes,
+            jobApplication.InterviewType,
+            jobApplication.ExternalIds.Select(e => e.ToDto()).ToList().AsReadOnly(),
+            jobApplication.ApplicantUser?.ToDto(),
+            jobApplication.AssignedToUser?.ToDto(),
+            jobApplication.JobPosting?.ToDto(),
+            jobApplication.CreatedAt,
+            jobApplication.UpdatedAt,
+            jobApplication.ArchivedAt
+        );
+    }
+
+    public static JobApplication ToEntity(this CreateJobApplicationDto dto)
+    {
+        var jobApplication = new JobApplication
+        {
+            OrganizationId = dto.OrganizationId,
+            JobPostingId = dto.JobPostingId,
+            ApplicantUserId = dto.ApplicantUserId,
+            AssignedToUserId = dto.AssignedToUserId,
+            Title = dto.Title,
+            Status = dto.Status,
+            Notes = dto.Notes,
+            CoverLetter = dto.CoverLetter,
+            Resume = dto.Resume,
+            ApplicationSource = dto.ApplicationSource,
+            ExpectedSalaryMin = dto.ExpectedSalaryMin,
+            ExpectedSalaryMax = dto.ExpectedSalaryMax,
+            SalaryCurrency = dto.SalaryCurrency,
+            NextFollowUpAt = dto.NextFollowUpAt,
+            InterviewDate = dto.InterviewDate,
+            InterviewNotes = dto.InterviewNotes,
+            InterviewType = dto.InterviewType
+        };
+
+        if (dto.ExternalIds != null)
+        {
+            foreach (var externalIdDto in dto.ExternalIds)
+            {
+                jobApplication.AddExternalId(ExternalId.Create(externalIdDto.System, externalIdDto.Value));
+            }
+        }
+
+        return jobApplication;
+    }
 }
