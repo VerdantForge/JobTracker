@@ -269,8 +269,8 @@ public class JobApplicationsController : ControllerBase
         return NoContent();
     }
 
-    // PUT: api/jobapplications/{id}/status
-    [HttpPut("{id}/status")]
+    // PATCH: api/jobapplications/{id}/status
+    [HttpPatch("{id}/status")]
     public async Task<IActionResult> UpdateApplicationStatus(Guid id, UpdateApplicationStatusDto updateStatusDto)
     {
         var jobApplication = await _context.JobApplications
