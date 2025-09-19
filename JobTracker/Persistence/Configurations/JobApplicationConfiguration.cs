@@ -1,4 +1,5 @@
 using JobTracker.Domain.Entities;
+using JobTracker.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -15,20 +16,28 @@ public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplicati
         builder.Property(ja => ja.Id)
             .IsRequired();
 
-        builder.Property(ja => ja.UserId)
+        builder.Property(ja => ja.OrganizationId)
             .IsRequired();
 
         builder.Property(ja => ja.JobPostingId)
+            .IsRequired();
+
+        builder.Property(ja => ja.ApplicantUserId)
+            .IsRequired();
+
+        builder.Property(ja => ja.AssignedToUserId);
+
+        builder.Property(ja => ja.Title)
+            .HasMaxLength(500)
             .IsRequired();
 
         builder.Property(ja => ja.Status)
             .IsRequired()
             .HasConversion<string>();
 
-        builder.Property(ja => ja.AppliedAt)
-            .IsRequired();
+        builder.Property(ja => ja.StatusChangedAt);
 
-        builder.Property(ja => ja.StatusUpdatedAt);
+        builder.Property(ja => ja.SubmittedAt);
 
         builder.Property(ja => ja.Notes)
             .HasMaxLength(2000);
@@ -71,10 +80,28 @@ public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplicati
 
         builder.Property(ja => ja.ArchivedAt);
 
+        // External IDs configuration
+        builder.OwnsMany(ja => ja.ExternalIds, externalId =>
+        {
+            externalId.Property(e => e.System)
+                .HasMaxLength(100)
+                .IsRequired();
+            externalId.Property(e => e.Value)
+                .HasMaxLength(500)
+                .IsRequired();
+            externalId.HasIndex(e => new { e.System, e.Value })
+                .HasDatabaseName("IX_JobApplications_ExternalIds_System_Value");
+        });
+
         // Navigation properties
-        builder.HasOne(ja => ja.User)
+        builder.HasOne(ja => ja.ApplicantUser)
             .WithMany()
-            .HasForeignKey(ja => ja.UserId)
+            .HasForeignKey(ja => ja.ApplicantUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(ja => ja.AssignedToUser)
+            .WithMany()
+            .HasForeignKey(ja => ja.AssignedToUserId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(ja => ja.JobPosting)
@@ -83,8 +110,14 @@ public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplicati
             .OnDelete(DeleteBehavior.Restrict);
 
         // Indexes
-        builder.HasIndex(ja => ja.UserId)
-            .HasDatabaseName("IX_JobApplications_UserId");
+        builder.HasIndex(ja => ja.OrganizationId)
+            .HasDatabaseName("IX_JobApplications_OrganizationId");
+
+        builder.HasIndex(ja => ja.ApplicantUserId)
+            .HasDatabaseName("IX_JobApplications_ApplicantUserId");
+
+        builder.HasIndex(ja => ja.AssignedToUserId)
+            .HasDatabaseName("IX_JobApplications_AssignedToUserId");
 
         builder.HasIndex(ja => ja.JobPostingId)
             .HasDatabaseName("IX_JobApplications_JobPostingId");
@@ -92,16 +125,19 @@ public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplicati
         builder.HasIndex(ja => ja.Status)
             .HasDatabaseName("IX_JobApplications_Status");
 
-        builder.HasIndex(ja => ja.AppliedAt)
-            .HasDatabaseName("IX_JobApplications_AppliedAt");
+        builder.HasIndex(ja => ja.CreatedAt)
+            .HasDatabaseName("IX_JobApplications_CreatedAt");
+
+        builder.HasIndex(ja => ja.SubmittedAt)
+            .HasDatabaseName("IX_JobApplications_SubmittedAt");
 
         builder.HasIndex(ja => ja.ArchivedAt)
             .HasDatabaseName("IX_JobApplications_ArchivedAt");
 
-        // Unique constraint to prevent duplicate applications
-        builder.HasIndex(ja => new { ja.UserId, ja.JobPostingId })
+        // Unique constraint to prevent duplicate applications within organization
+        builder.HasIndex(ja => new { ja.OrganizationId, ja.ApplicantUserId, ja.JobPostingId })
             .IsUnique()
             .HasFilter("[ArchivedAt] IS NULL")
-            .HasDatabaseName("IX_JobApplications_UserId_JobPostingId_Unique");
+            .HasDatabaseName("IX_JobApplications_OrganizationId_ApplicantUserId_JobPostingId_Unique");
     }
 }

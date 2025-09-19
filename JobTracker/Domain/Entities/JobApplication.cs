@@ -1,27 +1,31 @@
+using JobTracker.Domain.ValueObjects;
+
 namespace JobTracker.Domain.Entities;
 
 public enum ApplicationStatus
 {
-    Applied = 0,
-    InReview = 1,
-    PhoneScreening = 2,
-    TechnicalInterview = 3,
-    OnSiteInterview = 4,
-    FinalInterview = 5,
-    Offered = 6,
-    Accepted = 7,
-    Rejected = 8,
-    Withdrawn = 9
+    Draft = 0,
+    Preparing = 1,
+    Submitted = 2,
+    Screening = 3,
+    Interviewing = 4,
+    Offer = 5,
+    Hired = 6,
+    Rejected = 7,
+    Withdrawn = 8
 }
 
 public class JobApplication : BaseEntity
 {
-    public Guid UserId { get; set; }
+    public Guid OrganizationId { get; set; }
     public Guid JobPostingId { get; set; }
+    public Guid ApplicantUserId { get; set; }
+    public Guid? AssignedToUserId { get; set; }
 
-    public ApplicationStatus Status { get; set; } = ApplicationStatus.Applied;
-    public DateTimeOffset AppliedAt { get; set; } = DateTimeOffset.UtcNow;
-    public DateTimeOffset? StatusUpdatedAt { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public ApplicationStatus Status { get; set; } = ApplicationStatus.Draft;
+    public DateTimeOffset? StatusChangedAt { get; set; }
+    public DateTimeOffset? SubmittedAt { get; set; }
 
     public string? Notes { get; set; }
     public string? CoverLetter { get; set; }
@@ -42,14 +46,46 @@ public class JobApplication : BaseEntity
     public string? InterviewNotes { get; set; }
     public string? InterviewType { get; set; } // Phone, Video, In-Person
 
+    private readonly List<ExternalId> _externalIds = new();
+    public IReadOnlyCollection<ExternalId> ExternalIds => _externalIds.AsReadOnly();
+
     // Navigation properties
-    public User? User { get; set; }
+    public User? ApplicantUser { get; set; }
+    public User? AssignedToUser { get; set; }
     public JobPosting? JobPosting { get; set; }
 
     public void UpdateStatus(ApplicationStatus newStatus)
     {
         Status = newStatus;
-        StatusUpdatedAt = DateTimeOffset.UtcNow;
+        StatusChangedAt = DateTimeOffset.UtcNow;
+
+        // Automatically set SubmittedAt when status changes to Submitted
+        if (newStatus == ApplicationStatus.Submitted && SubmittedAt == null)
+        {
+            SubmittedAt = DateTimeOffset.UtcNow;
+        }
+
+        Touch();
+    }
+
+    public void AssignTo(Guid? userId)
+    {
+        AssignedToUserId = userId;
+        Touch();
+    }
+
+    public void Submit()
+    {
+        if (Status == ApplicationStatus.Draft || Status == ApplicationStatus.Preparing)
+        {
+            UpdateStatus(ApplicationStatus.Submitted);
+        }
+    }
+
+    public void AddExternalId(ExternalId externalId)
+    {
+        if (_externalIds.Any(e => e.System == externalId.System && e.Value == externalId.Value)) return;
+        _externalIds.Add(externalId);
         Touch();
     }
 

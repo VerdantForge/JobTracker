@@ -1,5 +1,6 @@
 using Xunit;
 using JobTracker.Domain.Entities;
+using JobTracker.Domain.ValueObjects;
 
 namespace JobTracker.Tests.Entities;
 
@@ -11,11 +12,14 @@ public class JobApplicationTests
         var jobApplication = new JobApplication();
 
         Assert.NotEqual(Guid.Empty, jobApplication.Id);
-        Assert.Equal(Guid.Empty, jobApplication.UserId);
+        Assert.Equal(Guid.Empty, jobApplication.OrganizationId);
         Assert.Equal(Guid.Empty, jobApplication.JobPostingId);
-        Assert.Equal(ApplicationStatus.Applied, jobApplication.Status);
-        Assert.True(jobApplication.AppliedAt <= DateTimeOffset.UtcNow);
-        Assert.Null(jobApplication.StatusUpdatedAt);
+        Assert.Equal(Guid.Empty, jobApplication.ApplicantUserId);
+        Assert.Null(jobApplication.AssignedToUserId);
+        Assert.Equal(string.Empty, jobApplication.Title);
+        Assert.Equal(ApplicationStatus.Draft, jobApplication.Status);
+        Assert.Null(jobApplication.StatusChangedAt);
+        Assert.Null(jobApplication.SubmittedAt);
         Assert.Null(jobApplication.Notes);
         Assert.Null(jobApplication.CoverLetter);
         Assert.Null(jobApplication.Resume);
@@ -28,6 +32,7 @@ public class JobApplicationTests
         Assert.Null(jobApplication.InterviewDate);
         Assert.Null(jobApplication.InterviewNotes);
         Assert.Null(jobApplication.InterviewType);
+        Assert.Empty(jobApplication.ExternalIds);
         Assert.True(jobApplication.CreatedAt <= DateTimeOffset.UtcNow);
         Assert.True(jobApplication.UpdatedAt <= DateTimeOffset.UtcNow);
         Assert.Null(jobApplication.ArchivedAt);
@@ -36,17 +41,20 @@ public class JobApplicationTests
     [Fact]
     public void Properties_CanBeSet()
     {
-        var userId = Guid.NewGuid();
+        var organizationId = Guid.NewGuid();
+        var applicantUserId = Guid.NewGuid();
+        var assignedToUserId = Guid.NewGuid();
         var jobPostingId = Guid.NewGuid();
-        var appliedAt = DateTimeOffset.UtcNow.AddDays(-1);
         var interviewDate = DateTimeOffset.UtcNow.AddDays(7);
 
         var jobApplication = new JobApplication
         {
-            UserId = userId,
+            OrganizationId = organizationId,
             JobPostingId = jobPostingId,
-            Status = ApplicationStatus.InReview,
-            AppliedAt = appliedAt,
+            ApplicantUserId = applicantUserId,
+            AssignedToUserId = assignedToUserId,
+            Title = "Software Engineer Application",
+            Status = ApplicationStatus.Screening,
             Notes = "Initial notes",
             CoverLetter = "Cover letter content",
             Resume = "Resume content",
@@ -59,10 +67,12 @@ public class JobApplicationTests
             InterviewType = "Video"
         };
 
-        Assert.Equal(userId, jobApplication.UserId);
+        Assert.Equal(organizationId, jobApplication.OrganizationId);
         Assert.Equal(jobPostingId, jobApplication.JobPostingId);
-        Assert.Equal(ApplicationStatus.InReview, jobApplication.Status);
-        Assert.Equal(appliedAt, jobApplication.AppliedAt);
+        Assert.Equal(applicantUserId, jobApplication.ApplicantUserId);
+        Assert.Equal(assignedToUserId, jobApplication.AssignedToUserId);
+        Assert.Equal("Software Engineer Application", jobApplication.Title);
+        Assert.Equal(ApplicationStatus.Screening, jobApplication.Status);
         Assert.Equal("Initial notes", jobApplication.Notes);
         Assert.Equal("Cover letter content", jobApplication.CoverLetter);
         Assert.Equal("Resume content", jobApplication.Resume);
@@ -76,14 +86,13 @@ public class JobApplicationTests
     }
 
     [Theory]
-    [InlineData(ApplicationStatus.Applied)]
-    [InlineData(ApplicationStatus.InReview)]
-    [InlineData(ApplicationStatus.PhoneScreening)]
-    [InlineData(ApplicationStatus.TechnicalInterview)]
-    [InlineData(ApplicationStatus.OnSiteInterview)]
-    [InlineData(ApplicationStatus.FinalInterview)]
-    [InlineData(ApplicationStatus.Offered)]
-    [InlineData(ApplicationStatus.Accepted)]
+    [InlineData(ApplicationStatus.Draft)]
+    [InlineData(ApplicationStatus.Preparing)]
+    [InlineData(ApplicationStatus.Submitted)]
+    [InlineData(ApplicationStatus.Screening)]
+    [InlineData(ApplicationStatus.Interviewing)]
+    [InlineData(ApplicationStatus.Offer)]
+    [InlineData(ApplicationStatus.Hired)]
     [InlineData(ApplicationStatus.Rejected)]
     [InlineData(ApplicationStatus.Withdrawn)]
     public void UpdateStatus_SetsStatusAndTimestamp(ApplicationStatus newStatus)
@@ -95,9 +104,115 @@ public class JobApplicationTests
         jobApplication.UpdateStatus(newStatus);
 
         Assert.Equal(newStatus, jobApplication.Status);
-        Assert.NotNull(jobApplication.StatusUpdatedAt);
-        Assert.True(jobApplication.StatusUpdatedAt <= DateTimeOffset.UtcNow);
+        Assert.NotNull(jobApplication.StatusChangedAt);
+        Assert.True(jobApplication.StatusChangedAt <= DateTimeOffset.UtcNow);
         Assert.True(jobApplication.UpdatedAt > originalUpdatedAt);
+    }
+
+    [Fact]
+    public void UpdateStatus_ToSubmitted_SetsSubmittedAt()
+    {
+        var jobApplication = new JobApplication();
+        Assert.Null(jobApplication.SubmittedAt);
+
+        jobApplication.UpdateStatus(ApplicationStatus.Submitted);
+
+        Assert.NotNull(jobApplication.SubmittedAt);
+        Assert.True(jobApplication.SubmittedAt <= DateTimeOffset.UtcNow);
+    }
+
+    [Fact]
+    public void UpdateStatus_ToSubmitted_DoesNotOverrideExistingSubmittedAt()
+    {
+        var jobApplication = new JobApplication();
+        var existingSubmittedAt = DateTimeOffset.UtcNow.AddDays(-1);
+
+        // Manually set SubmittedAt to simulate it was already submitted
+        jobApplication.GetType().GetProperty("SubmittedAt")!.SetValue(jobApplication, existingSubmittedAt);
+
+        jobApplication.UpdateStatus(ApplicationStatus.Submitted);
+
+        Assert.Equal(existingSubmittedAt, jobApplication.SubmittedAt);
+    }
+
+    [Fact]
+    public void AssignTo_SetsAssignedToUserId()
+    {
+        var jobApplication = new JobApplication();
+        var userId = Guid.NewGuid();
+        var originalUpdatedAt = jobApplication.UpdatedAt;
+
+        Thread.Sleep(5); // Ensure clock tick
+        jobApplication.AssignTo(userId);
+
+        Assert.Equal(userId, jobApplication.AssignedToUserId);
+        Assert.True(jobApplication.UpdatedAt > originalUpdatedAt);
+    }
+
+    [Fact]
+    public void AssignTo_WithNull_ClearsAssignment()
+    {
+        var jobApplication = new JobApplication();
+        var userId = Guid.NewGuid();
+
+        jobApplication.AssignTo(userId);
+        Assert.Equal(userId, jobApplication.AssignedToUserId);
+
+        jobApplication.AssignTo(null);
+        Assert.Null(jobApplication.AssignedToUserId);
+    }
+
+    [Theory]
+    [InlineData(ApplicationStatus.Draft)]
+    [InlineData(ApplicationStatus.Preparing)]
+    public void Submit_FromDraftOrPreparing_ChangesToSubmitted(ApplicationStatus initialStatus)
+    {
+        var jobApplication = new JobApplication();
+        jobApplication.GetType().GetProperty("Status")!.SetValue(jobApplication, initialStatus);
+
+        jobApplication.Submit();
+
+        Assert.Equal(ApplicationStatus.Submitted, jobApplication.Status);
+        Assert.NotNull(jobApplication.SubmittedAt);
+    }
+
+    [Theory]
+    [InlineData(ApplicationStatus.Submitted)]
+    [InlineData(ApplicationStatus.Screening)]
+    [InlineData(ApplicationStatus.Interviewing)]
+    public void Submit_FromOtherStatuses_DoesNotChange(ApplicationStatus initialStatus)
+    {
+        var jobApplication = new JobApplication();
+        jobApplication.GetType().GetProperty("Status")!.SetValue(jobApplication, initialStatus);
+
+        jobApplication.Submit();
+
+        Assert.Equal(initialStatus, jobApplication.Status);
+    }
+
+    [Fact]
+    public void AddExternalId_AddsNewExternalId()
+    {
+        var jobApplication = new JobApplication();
+        var externalId = ExternalId.Create("LinkedIn", "12345");
+
+        jobApplication.AddExternalId(externalId);
+
+        Assert.Single(jobApplication.ExternalIds);
+        Assert.Contains(externalId, jobApplication.ExternalIds);
+    }
+
+    [Fact]
+    public void AddExternalId_PreventsDuplicates()
+    {
+        var jobApplication = new JobApplication();
+        var externalId1 = ExternalId.Create("LinkedIn", "12345");
+        var externalId2 = ExternalId.Create("LinkedIn", "12345");
+
+        jobApplication.AddExternalId(externalId1);
+        jobApplication.AddExternalId(externalId2);
+
+        Assert.Single(jobApplication.ExternalIds);
     }
 
     [Fact]

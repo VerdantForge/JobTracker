@@ -185,11 +185,14 @@ public static class EntityMappingExtensions
     {
         return new JobApplicationDto(
             jobApplication.Id,
-            jobApplication.UserId,
+            jobApplication.OrganizationId,
             jobApplication.JobPostingId,
+            jobApplication.ApplicantUserId,
+            jobApplication.AssignedToUserId,
+            jobApplication.Title,
             jobApplication.Status,
-            jobApplication.AppliedAt,
-            jobApplication.StatusUpdatedAt,
+            jobApplication.StatusChangedAt,
+            jobApplication.SubmittedAt,
             jobApplication.Notes,
             jobApplication.CoverLetter,
             jobApplication.Resume,
@@ -202,7 +205,9 @@ public static class EntityMappingExtensions
             jobApplication.InterviewDate,
             jobApplication.InterviewNotes,
             jobApplication.InterviewType,
-            jobApplication.User?.ToDto(),
+            jobApplication.ExternalIds.Select(e => e.ToDto()).ToList().AsReadOnly(),
+            jobApplication.ApplicantUser?.ToDto(),
+            jobApplication.AssignedToUser?.ToDto(),
             jobApplication.JobPosting?.ToDto(),
             jobApplication.CreatedAt,
             jobApplication.UpdatedAt,
@@ -212,12 +217,14 @@ public static class EntityMappingExtensions
 
     public static JobApplication ToEntity(this CreateJobApplicationDto dto)
     {
-        return new JobApplication
+        var jobApplication = new JobApplication
         {
-            UserId = dto.UserId,
+            OrganizationId = dto.OrganizationId,
             JobPostingId = dto.JobPostingId,
+            ApplicantUserId = dto.ApplicantUserId,
+            AssignedToUserId = dto.AssignedToUserId,
+            Title = dto.Title,
             Status = dto.Status,
-            AppliedAt = dto.AppliedAt ?? DateTimeOffset.UtcNow,
             Notes = dto.Notes,
             CoverLetter = dto.CoverLetter,
             Resume = dto.Resume,
@@ -230,5 +237,15 @@ public static class EntityMappingExtensions
             InterviewNotes = dto.InterviewNotes,
             InterviewType = dto.InterviewType
         };
+
+        if (dto.ExternalIds != null)
+        {
+            foreach (var externalIdDto in dto.ExternalIds)
+            {
+                jobApplication.AddExternalId(ExternalId.Create(externalIdDto.System, externalIdDto.Value));
+            }
+        }
+
+        return jobApplication;
     }
 }

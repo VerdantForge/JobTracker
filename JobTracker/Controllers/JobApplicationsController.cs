@@ -21,19 +21,32 @@ public class JobApplicationsController : ControllerBase
     // GET: api/jobapplications
     [HttpGet]
     public async Task<ActionResult<IEnumerable<JobApplicationDto>>> GetJobApplications(
-        [FromQuery] Guid? userId = null,
+        [FromQuery] Guid? organizationId = null,
+        [FromQuery] Guid? applicantUserId = null,
+        [FromQuery] Guid? assignedToUserId = null,
         [FromQuery] Guid? jobPostingId = null,
         [FromQuery] ApplicationStatus? status = null)
     {
         var query = _context.JobApplications
-            .Include(ja => ja.User)
+            .Include(ja => ja.ApplicantUser)
+            .Include(ja => ja.AssignedToUser)
             .Include(ja => ja.JobPosting)
                 .ThenInclude(jp => jp!.Company)
             .Where(ja => ja.ArchivedAt == null);
 
-        if (userId.HasValue)
+        if (organizationId.HasValue)
         {
-            query = query.Where(ja => ja.UserId == userId.Value);
+            query = query.Where(ja => ja.OrganizationId == organizationId.Value);
+        }
+
+        if (applicantUserId.HasValue)
+        {
+            query = query.Where(ja => ja.ApplicantUserId == applicantUserId.Value);
+        }
+
+        if (assignedToUserId.HasValue)
+        {
+            query = query.Where(ja => ja.AssignedToUserId == assignedToUserId.Value);
         }
 
         if (jobPostingId.HasValue)
@@ -47,7 +60,7 @@ public class JobApplicationsController : ControllerBase
         }
 
         var jobApplications = await query
-            .OrderByDescending(ja => ja.AppliedAt)
+            .OrderByDescending(ja => ja.CreatedAt)
             .ToListAsync();
 
         return Ok(jobApplications.Select(ja => ja.ToDto()));
@@ -58,7 +71,8 @@ public class JobApplicationsController : ControllerBase
     public async Task<ActionResult<JobApplicationDto>> GetJobApplication(Guid id)
     {
         var jobApplication = await _context.JobApplications
-            .Include(ja => ja.User)
+            .Include(ja => ja.ApplicantUser)
+            .Include(ja => ja.AssignedToUser)
             .Include(ja => ja.JobPosting)
                 .ThenInclude(jp => jp!.Company)
             .FirstOrDefaultAsync(ja => ja.Id == id && ja.ArchivedAt == null);
@@ -75,12 +89,23 @@ public class JobApplicationsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<JobApplicationDto>> CreateJobApplication(CreateJobApplicationDto createJobApplicationDto)
     {
-        // Validate that User and JobPosting exist
-        var userExists = await _context.Users
-            .AnyAsync(u => u.Id == createJobApplicationDto.UserId && u.ArchivedAt == null);
-        if (!userExists)
+        // Validate that ApplicantUser exists
+        var applicantUserExists = await _context.Users
+            .AnyAsync(u => u.Id == createJobApplicationDto.ApplicantUserId && u.ArchivedAt == null);
+        if (!applicantUserExists)
         {
-            return BadRequest("User not found or archived.");
+            return BadRequest("Applicant user not found or archived.");
+        }
+
+        // Validate that AssignedToUser exists if provided
+        if (createJobApplicationDto.AssignedToUserId.HasValue)
+        {
+            var assignedUserExists = await _context.Users
+                .AnyAsync(u => u.Id == createJobApplicationDto.AssignedToUserId.Value && u.ArchivedAt == null);
+            if (!assignedUserExists)
+            {
+                return BadRequest("Assigned user not found or archived.");
+            }
         }
 
         var jobPostingExists = await _context.JobPostings
@@ -90,14 +115,15 @@ public class JobApplicationsController : ControllerBase
             return BadRequest("Job posting not found or archived.");
         }
 
-        // Check for duplicate application
+        // Check for duplicate application within organization
         var existingApplication = await _context.JobApplications
-            .AnyAsync(ja => ja.UserId == createJobApplicationDto.UserId &&
+            .AnyAsync(ja => ja.OrganizationId == createJobApplicationDto.OrganizationId &&
+                          ja.ApplicantUserId == createJobApplicationDto.ApplicantUserId &&
                           ja.JobPostingId == createJobApplicationDto.JobPostingId &&
                           ja.ArchivedAt == null);
         if (existingApplication)
         {
-            return BadRequest("User has already applied to this job posting.");
+            return BadRequest("User has already applied to this job posting within this organization.");
         }
 
         var jobApplication = createJobApplicationDto.ToEntity();
@@ -107,7 +133,10 @@ public class JobApplicationsController : ControllerBase
 
         // Reload with navigation properties
         await _context.Entry(jobApplication)
-            .Reference(ja => ja.User)
+            .Reference(ja => ja.ApplicantUser)
+            .LoadAsync();
+        await _context.Entry(jobApplication)
+            .Reference(ja => ja.AssignedToUser)
             .LoadAsync();
         await _context.Entry(jobApplication)
             .Reference(ja => ja.JobPosting)
@@ -317,7 +346,8 @@ public class JobApplicationsController : ControllerBase
     public async Task<ActionResult<IEnumerable<JobApplicationDto>>> GetArchivedJobApplications()
     {
         var jobApplications = await _context.JobApplications
-            .Include(ja => ja.User)
+            .Include(ja => ja.ApplicantUser)
+            .Include(ja => ja.AssignedToUser)
             .Include(ja => ja.JobPosting)
                 .ThenInclude(jp => jp!.Company)
             .Where(ja => ja.ArchivedAt != null)
@@ -346,16 +376,70 @@ public class JobApplicationsController : ControllerBase
         return NoContent();
     }
 
+    // PUT: api/jobapplications/{id}/assign
+    [HttpPut("{id}/assign")]
+    public async Task<IActionResult> AssignJobApplication(Guid id, [FromBody] Guid? assignedToUserId)
+    {
+        var jobApplication = await _context.JobApplications
+            .FirstOrDefaultAsync(ja => ja.Id == id && ja.ArchivedAt == null);
+
+        if (jobApplication == null)
+        {
+            return NotFound();
+        }
+
+        // Validate that AssignedToUser exists if provided
+        if (assignedToUserId.HasValue)
+        {
+            var assignedUserExists = await _context.Users
+                .AnyAsync(u => u.Id == assignedToUserId.Value && u.ArchivedAt == null);
+            if (!assignedUserExists)
+            {
+                return BadRequest("Assigned user not found or archived.");
+            }
+        }
+
+        jobApplication.AssignTo(assignedToUserId);
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    // POST: api/jobapplications/{id}/submit
+    [HttpPost("{id}/submit")]
+    public async Task<IActionResult> SubmitJobApplication(Guid id)
+    {
+        var jobApplication = await _context.JobApplications
+            .FirstOrDefaultAsync(ja => ja.Id == id && ja.ArchivedAt == null);
+
+        if (jobApplication == null)
+        {
+            return NotFound();
+        }
+
+        jobApplication.Submit();
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
+
     // GET: api/jobapplications/stats
     [HttpGet("stats")]
-    public async Task<ActionResult> GetApplicationStats([FromQuery] Guid? userId = null)
+    public async Task<ActionResult> GetApplicationStats(
+        [FromQuery] Guid? organizationId = null,
+        [FromQuery] Guid? applicantUserId = null)
     {
         var query = _context.JobApplications
             .Where(ja => ja.ArchivedAt == null);
 
-        if (userId.HasValue)
+        if (organizationId.HasValue)
         {
-            query = query.Where(ja => ja.UserId == userId.Value);
+            query = query.Where(ja => ja.OrganizationId == organizationId.Value);
+        }
+
+        if (applicantUserId.HasValue)
+        {
+            query = query.Where(ja => ja.ApplicantUserId == applicantUserId.Value);
         }
 
         var stats = await query
@@ -370,7 +454,7 @@ public class JobApplicationsController : ControllerBase
             TotalApplications = totalApplications,
             StatusBreakdown = stats,
             SuccessRate = totalApplications > 0
-                ? stats.Where(s => s.Status == ApplicationStatus.Accepted).Sum(s => s.Count) * 100.0 / totalApplications
+                ? stats.Where(s => s.Status == ApplicationStatus.Hired).Sum(s => s.Count) * 100.0 / totalApplications
                 : 0.0
         });
     }

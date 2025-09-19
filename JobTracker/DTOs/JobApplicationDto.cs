@@ -1,14 +1,18 @@
 using JobTracker.Domain.Entities;
+using JobTracker.Domain.ValueObjects;
 
 namespace JobTracker.DTOs;
 
 public record JobApplicationDto(
     Guid Id,
-    Guid UserId,
+    Guid OrganizationId,
     Guid JobPostingId,
+    Guid ApplicantUserId,
+    Guid? AssignedToUserId,
+    string Title,
     ApplicationStatus Status,
-    DateTimeOffset AppliedAt,
-    DateTimeOffset? StatusUpdatedAt,
+    DateTimeOffset? StatusChangedAt,
+    DateTimeOffset? SubmittedAt,
     string? Notes,
     string? CoverLetter,
     string? Resume,
@@ -21,7 +25,9 @@ public record JobApplicationDto(
     DateTimeOffset? InterviewDate,
     string? InterviewNotes,
     string? InterviewType,
-    UserDto? User,
+    IReadOnlyCollection<ExternalIdDto> ExternalIds,
+    UserDto? ApplicantUser,
+    UserDto? AssignedToUser,
     JobPostingDto? JobPosting,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
@@ -29,10 +35,12 @@ public record JobApplicationDto(
 );
 
 public record CreateJobApplicationDto(
-    Guid UserId,
+    Guid OrganizationId,
     Guid JobPostingId,
-    ApplicationStatus Status = ApplicationStatus.Applied,
-    DateTimeOffset? AppliedAt = null,
+    Guid ApplicantUserId,
+    Guid? AssignedToUserId = null,
+    string Title = "",
+    ApplicationStatus Status = ApplicationStatus.Draft,
     string? Notes = null,
     string? CoverLetter = null,
     string? Resume = null,
@@ -43,7 +51,8 @@ public record CreateJobApplicationDto(
     DateTimeOffset? NextFollowUpAt = null,
     DateTimeOffset? InterviewDate = null,
     string? InterviewNotes = null,
-    string? InterviewType = null
+    string? InterviewType = null,
+    ICollection<ExternalIdDto>? ExternalIds = null
 );
 
 public record UpdateJobApplicationDto(
