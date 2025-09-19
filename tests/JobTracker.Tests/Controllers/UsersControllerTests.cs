@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using JobTracker.Domain.Entities;
 using JobTracker.DTOs;
+using JobTracker.Tests.Infrastructure;
 
 namespace JobTracker.Tests.Controllers;
 
@@ -12,6 +13,10 @@ public class UsersControllerTests : ControllerTestBase
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
+
+    public UsersControllerTests(SharedPostgreSqlFixture fixture) : base(fixture)
+    {
+    }
 
     [Fact]
     public async Task GetUsers_ReturnsActiveUsers_WhenUsersExist()

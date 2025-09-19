@@ -290,12 +290,62 @@ dotnet outdated -u --project tests/JobTracker.Tests/JobTracker.Tests.csproj
 - Review breaking changes for major version updates
 - Consider running updates on a separate branch for larger projects
 
+### Database Migrations
+
+The project uses Entity Framework Core for data persistence. When making changes to the database schema (entities, configurations, etc.), you must create and apply migrations.
+
+#### Creating Migrations
+```bash
+# Create a new migration after modifying entities or configurations
+dotnet ef migrations add <MigrationName> --project JobTracker
+
+# Examples:
+dotnet ef migrations add AddApplicationStatusEvents --project JobTracker
+dotnet ef migrations add UpdateUserEntity --project JobTracker
+dotnet ef migrations add AddConversationSupport --project JobTracker
+```
+
+#### Applying Migrations
+```bash
+# Apply pending migrations to the database
+dotnet ef database update --project JobTracker
+
+# Apply migrations up to a specific migration
+dotnet ef database update <MigrationName> --project JobTracker
+```
+
+#### Migration Best Practices
+- **Always create a migration** when you modify:
+  - Entity classes in `Domain/Entities/`
+  - Entity configurations in `Persistence/Configurations/`
+  - DbContext or DbSet declarations
+- Use descriptive migration names that clearly indicate what changed
+- Review the generated migration code before applying it
+- Test migrations on a copy of production data before deploying
+- Never modify existing migration files; create new ones for changes
+- Consider data migration scripts for complex schema changes that affect existing data
+
+#### Useful Migration Commands
+```bash
+# Remove the last migration (if not yet applied to database)
+dotnet ef migrations remove --project JobTracker
+
+# List all migrations and their status
+dotnet ef migrations list --project JobTracker
+
+# Generate SQL script for migrations
+dotnet ef migrations script --project JobTracker
+
+# Generate SQL script for specific migration range
+dotnet ef migrations script <FromMigration> <ToMigration> --project JobTracker
+```
+
 
 ## Roadmap
 - [ ] Client code generation through [Orval](https://orval.dev/guides/react-query?utm_source=chatgpt.com)
 - [x] Simple frontend based on that client code
 - [ ] Simple Ingestor for the JobUp platform
-- [ ] Persitance through Postgres EF connection
+- [X] Persitance through Postgres EF connection
 - [ ] Assigning Applications to users
 - [X] Refactor the frontend to deal with job postings and applications seperatly as was planned in the original specification
 - [ ] Selection User bot creation

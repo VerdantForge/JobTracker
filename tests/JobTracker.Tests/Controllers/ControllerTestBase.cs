@@ -1,4 +1,5 @@
 using JobTracker.Persistence;
+using JobTracker.Tests.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -6,17 +7,18 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace JobTracker.Tests.Controllers;
 
-public abstract class ControllerTestBase : IDisposable
+[Collection("PostgreSQL")]
+public abstract class ControllerTestBase : IAsyncDisposable, IDisposable
 {
     protected readonly WebApplicationFactory<Program> Factory;
     protected readonly JobTrackerDbContext Context;
     protected readonly HttpClient Client;
     private readonly IServiceScope _scope;
-    private readonly string _databaseName;
+    private readonly SharedPostgreSqlFixture _fixture;
 
-    protected ControllerTestBase()
+    protected ControllerTestBase(SharedPostgreSqlFixture fixture)
     {
-        _databaseName = $"TestDb_{Guid.NewGuid()}";
+        _fixture = fixture;
 
         Factory = new WebApplicationFactory<Program>()
             .WithWebHostBuilder(builder =>
@@ -27,11 +29,17 @@ public abstract class ControllerTestBase : IDisposable
                     services.RemoveAll(typeof(DbContextOptions<JobTrackerDbContext>));
                     services.RemoveAll(typeof(JobTrackerDbContext));
 
-                    // Add InMemory database for testing with shared database name
+                    // Add PostgreSQL database for testing using the shared container
                     services.AddDbContext<JobTrackerDbContext>(options =>
                     {
-                        options.UseInMemoryDatabase(_databaseName);
+                        options.UseNpgsql(_fixture.GetConnectionString());
                         options.EnableSensitiveDataLogging();
+                    });
+
+                    // Set environment to Testing to ensure proper configuration
+                    services.Configure<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>(env =>
+                    {
+                        env.EnvironmentName = "Testing";
                     });
                 });
             });
@@ -40,27 +48,32 @@ public abstract class ControllerTestBase : IDisposable
         _scope = Factory.Services.CreateScope();
         Context = _scope.ServiceProvider.GetRequiredService<JobTrackerDbContext>();
 
-        // Ensure the database is created
+        // Ensure the database is created and migrations are applied (only once per container)
         Context.Database.EnsureCreated();
     }
 
     protected async Task SeedDatabase()
     {
-        // Clear any existing data
-        Context.Users.RemoveRange(Context.Users);
-        Context.Companies.RemoveRange(Context.Companies);
-        Context.JobPostings.RemoveRange(Context.JobPostings);
-        await Context.SaveChangesAsync();
+        // Reset the database using the shared fixture
+        await _fixture.ResetDatabaseAsync();
 
-        // Detach all tracked entities to ensure clean state
+        // Clear any tracked entities to ensure clean state
         Context.ChangeTracker.Clear();
     }
 
     public void Dispose()
     {
+        DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
+
+    public ValueTask DisposeAsync()
+    {
         Context?.Dispose();
         _scope?.Dispose();
         Client?.Dispose();
         Factory?.Dispose();
+
+        // Container disposal is handled by the shared fixture
+        return ValueTask.CompletedTask;
     }
 }
