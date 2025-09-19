@@ -1,7 +1,7 @@
 # JobTracker Project Brief
 
 ## Project Overview
-JobTracker is a .NET 9.0 Web API application designed to track job applications, companies, and user information. It serves as a backend API for managing job search activities.
+JobTracker is a .NET 8.0 Web API application designed to track job applications, companies, and user information. It serves as a backend API for managing job search activities.
 
 ## Core Requirements
 - RESTful API for job tracking functionality
@@ -19,7 +19,7 @@ JobTracker is a .NET 9.0 Web API application designed to track job applications,
 - **Testing**: Unit tests for all domain components
 
 ## Technology Stack
-- .NET 9.0
+- .NET 8.0
 - ASP.NET Core Web API
 - Entity Framework Core (In-Memory for development)
 - xUnit for testing
