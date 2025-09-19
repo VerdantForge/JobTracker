@@ -3,20 +3,38 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Testcontainers.PostgreSql;
 
 namespace JobTracker.Tests.Controllers;
 
-public abstract class ControllerTestBase : IDisposable
+public abstract class ControllerTestBase : IAsyncDisposable, IDisposable
 {
     protected readonly WebApplicationFactory<Program> Factory;
     protected readonly JobTrackerDbContext Context;
     protected readonly HttpClient Client;
     private readonly IServiceScope _scope;
+    private readonly PostgreSqlContainer? _postgresContainer;
     private readonly string _databaseName;
+    private readonly bool _useTestcontainers;
 
     protected ControllerTestBase()
     {
         _databaseName = $"TestDb_{Guid.NewGuid()}";
+        _useTestcontainers = IsDockerAvailable();
+
+        if (_useTestcontainers)
+        {
+            // Set up PostgreSQL test container if Docker is available
+            _postgresContainer = new PostgreSqlBuilder()
+                .WithDatabase("jobtracker_test")
+                .WithUsername("jobtracker_test")
+                .WithPassword("test_password")
+                .WithCleanUp(true)
+                .Build();
+
+            // Start the container
+            _postgresContainer.StartAsync().GetAwaiter().GetResult();
+        }
 
         Factory = new WebApplicationFactory<Program>()
             .WithWebHostBuilder(builder =>
@@ -27,11 +45,29 @@ public abstract class ControllerTestBase : IDisposable
                     services.RemoveAll(typeof(DbContextOptions<JobTrackerDbContext>));
                     services.RemoveAll(typeof(JobTrackerDbContext));
 
-                    // Add InMemory database for testing with shared database name
-                    services.AddDbContext<JobTrackerDbContext>(options =>
+                    if (_useTestcontainers && _postgresContainer != null)
                     {
-                        options.UseInMemoryDatabase(_databaseName);
-                        options.EnableSensitiveDataLogging();
+                        // Add PostgreSQL database for testing using the container
+                        services.AddDbContext<JobTrackerDbContext>(options =>
+                        {
+                            options.UseNpgsql(_postgresContainer.GetConnectionString());
+                            options.EnableSensitiveDataLogging();
+                        });
+                    }
+                    else
+                    {
+                        // Fallback to InMemory database when Docker is not available
+                        services.AddDbContext<JobTrackerDbContext>(options =>
+                        {
+                            options.UseInMemoryDatabase(_databaseName);
+                            options.EnableSensitiveDataLogging();
+                        });
+                    }
+
+                    // Set environment to Testing to ensure proper configuration
+                    services.Configure<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>(env =>
+                    {
+                        env.EnvironmentName = "Testing";
                     });
                 });
             });
@@ -40,8 +76,26 @@ public abstract class ControllerTestBase : IDisposable
         _scope = Factory.Services.CreateScope();
         Context = _scope.ServiceProvider.GetRequiredService<JobTrackerDbContext>();
 
-        // Ensure the database is created
+        // Ensure the database is created and migrations are applied
         Context.Database.EnsureCreated();
+    }
+
+    private static bool IsDockerAvailable()
+    {
+        try
+        {
+            // Try to create a test container to check if Docker is available
+            var testContainer = new PostgreSqlBuilder()
+                .WithDatabase("test")
+                .WithUsername("test")
+                .WithPassword("test")
+                .Build();
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     protected async Task SeedDatabase()
@@ -58,9 +112,19 @@ public abstract class ControllerTestBase : IDisposable
 
     public void Dispose()
     {
+        DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
         Context?.Dispose();
         _scope?.Dispose();
         Client?.Dispose();
         Factory?.Dispose();
+
+        if (_postgresContainer != null)
+        {
+            await _postgresContainer.DisposeAsync();
+        }
     }
 }

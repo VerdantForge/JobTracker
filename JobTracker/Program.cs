@@ -55,8 +55,21 @@ builder.Services.AddSwaggerGen(config =>
     });
 });
 
+// Configure database
 builder.Services.AddDbContext<JobTrackerDbContext>(options =>
-    options.UseInMemoryDatabase("JobTracker"));
+{
+    if (builder.Environment.IsEnvironment("Testing"))
+    {
+        // Use InMemory database for testing
+        options.UseInMemoryDatabase("JobTracker");
+    }
+    else
+    {
+        // Use PostgreSQL for development and production
+        var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+        options.UseNpgsql(connectionString);
+    }
+});
 
 var app = builder.Build();
 
