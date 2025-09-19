@@ -13,28 +13,20 @@ public abstract class ControllerTestBase : IAsyncDisposable, IDisposable
     protected readonly JobTrackerDbContext Context;
     protected readonly HttpClient Client;
     private readonly IServiceScope _scope;
-    private readonly PostgreSqlContainer? _postgresContainer;
-    private readonly string _databaseName;
-    private readonly bool _useTestcontainers;
+    private readonly PostgreSqlContainer _postgresContainer;
 
     protected ControllerTestBase()
     {
-        _databaseName = $"TestDb_{Guid.NewGuid()}";
-        _useTestcontainers = IsDockerAvailable();
+        // Set up PostgreSQL test container
+        _postgresContainer = new PostgreSqlBuilder()
+            .WithDatabase("jobtracker_test")
+            .WithUsername("jobtracker_test")
+            .WithPassword("test_password")
+            .WithCleanUp(true)
+            .Build();
 
-        if (_useTestcontainers)
-        {
-            // Set up PostgreSQL test container if Docker is available
-            _postgresContainer = new PostgreSqlBuilder()
-                .WithDatabase("jobtracker_test")
-                .WithUsername("jobtracker_test")
-                .WithPassword("test_password")
-                .WithCleanUp(true)
-                .Build();
-
-            // Start the container
-            _postgresContainer.StartAsync().GetAwaiter().GetResult();
-        }
+        // Start the container
+        _postgresContainer.StartAsync().GetAwaiter().GetResult();
 
         Factory = new WebApplicationFactory<Program>()
             .WithWebHostBuilder(builder =>
@@ -45,24 +37,12 @@ public abstract class ControllerTestBase : IAsyncDisposable, IDisposable
                     services.RemoveAll(typeof(DbContextOptions<JobTrackerDbContext>));
                     services.RemoveAll(typeof(JobTrackerDbContext));
 
-                    if (_useTestcontainers && _postgresContainer != null)
+                    // Add PostgreSQL database for testing using the container
+                    services.AddDbContext<JobTrackerDbContext>(options =>
                     {
-                        // Add PostgreSQL database for testing using the container
-                        services.AddDbContext<JobTrackerDbContext>(options =>
-                        {
-                            options.UseNpgsql(_postgresContainer.GetConnectionString());
-                            options.EnableSensitiveDataLogging();
-                        });
-                    }
-                    else
-                    {
-                        // Fallback to InMemory database when Docker is not available
-                        services.AddDbContext<JobTrackerDbContext>(options =>
-                        {
-                            options.UseInMemoryDatabase(_databaseName);
-                            options.EnableSensitiveDataLogging();
-                        });
-                    }
+                        options.UseNpgsql(_postgresContainer.GetConnectionString());
+                        options.EnableSensitiveDataLogging();
+                    });
 
                     // Set environment to Testing to ensure proper configuration
                     services.Configure<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>(env =>
@@ -78,24 +58,6 @@ public abstract class ControllerTestBase : IAsyncDisposable, IDisposable
 
         // Ensure the database is created and migrations are applied
         Context.Database.EnsureCreated();
-    }
-
-    private static bool IsDockerAvailable()
-    {
-        try
-        {
-            // Try to create a test container to check if Docker is available
-            var testContainer = new PostgreSqlBuilder()
-                .WithDatabase("test")
-                .WithUsername("test")
-                .WithPassword("test")
-                .Build();
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
     }
 
     protected async Task SeedDatabase()

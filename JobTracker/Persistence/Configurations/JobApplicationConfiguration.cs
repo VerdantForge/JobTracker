@@ -137,7 +137,7 @@ public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplicati
         // Unique constraint to prevent duplicate applications within organization
         builder.HasIndex(ja => new { ja.OrganizationId, ja.ApplicantUserId, ja.JobPostingId })
             .IsUnique()
-            .HasFilter("[ArchivedAt] IS NULL")
+            .HasFilter("\"ArchivedAt\" IS NULL")
             .HasDatabaseName("IX_JobApplications_OrganizationId_ApplicantUserId_JobPostingId_Unique");
     }
 }
