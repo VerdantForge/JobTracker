@@ -1,8 +1,10 @@
 import type { Route } from "./+types/home";
 import { useState, useRef } from "react";
-import { KanbanBoard } from "../components/KanbanBoard";
-import type { KanbanBoardRef } from "../components/KanbanBoard";
-import { AddJobDialog } from "../components/AddJobDialog";
+import { ApplicationKanbanBoard } from "../components/ApplicationKanbanBoard";
+import type { ApplicationKanbanBoardRef } from "../components/ApplicationKanbanBoard";
+import { UserSelector } from "../components/UserSelector";
+import { Link } from "react-router";
+import { Plus, List } from "lucide-react";
 
 export function meta({ }: Route.MetaArgs) {
     return [
@@ -12,20 +14,18 @@ export function meta({ }: Route.MetaArgs) {
 }
 
 export default function Home() {
-    const [isAddJobDialogOpen, setIsAddJobDialogOpen] = useState(false);
-    const kanbanBoardRef = useRef<KanbanBoardRef>(null);
+    const applicationKanbanBoardRef = useRef<ApplicationKanbanBoardRef>(null);
+    const [currentUserId, setCurrentUserId] = useState<string | null>(null);
 
-    const handleAddJobClick = () => {
-        setIsAddJobDialogOpen(true);
-    };
-
-    const handleCloseAddJobDialog = () => {
-        setIsAddJobDialogOpen(false);
-    };
-
-    const handleJobCreated = () => {
+    const handleApplicationCreated = () => {
         // Refresh the kanban board
-        kanbanBoardRef.current?.loadJobs();
+        applicationKanbanBoardRef.current?.loadApplications();
+    };
+
+    const handleUserSelect = (userId: string) => {
+        setCurrentUserId(userId);
+        // Optionally refresh the board when user changes
+        applicationKanbanBoardRef.current?.loadApplications();
     };
 
     return (
@@ -35,30 +35,29 @@ export default function Home() {
                     <div className="flex justify-between items-center py-6">
                         <div className="flex items-center">
                             <h1 className="text-3xl font-bold text-gray-900">JobTracker</h1>
-                            <span className="ml-3 text-sm text-gray-500">Kanban Board</span>
+                            <span className="ml-3 text-sm text-gray-500">Application Kanban</span>
                         </div>
                         <div className="flex items-center space-x-4">
-                            <button
-                                onClick={handleAddJobClick}
-                                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
+                            <UserSelector
+                                selectedUserId={currentUserId}
+                                onUserSelect={handleUserSelect}
+                                className="mr-4"
+                            />
+                            <Link
+                                to="/job-postings"
+                                className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center gap-2"
                             >
-                                Add Job
-                            </button>
+                                <List className="w-4 h-4" />
+                                Browse Jobs
+                            </Link>
                         </div>
                     </div>
                 </div>
             </header>
 
             <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                <KanbanBoard ref={kanbanBoardRef} />
+                <ApplicationKanbanBoard ref={applicationKanbanBoardRef} />
             </main>
-
-            {isAddJobDialogOpen && (
-                <AddJobDialog
-                    onClose={handleCloseAddJobDialog}
-                    onJobCreated={handleJobCreated}
-                />
-            )}
         </div>
     );
 }
