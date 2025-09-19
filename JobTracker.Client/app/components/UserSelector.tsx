@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { User, Plus, ChevronDown } from 'lucide-react';
-import { jobApi } from '~/services/api';
+import { getUsers, createUser } from '~/services/api';
 import type { User as UserType } from '~/types/jobApplication';
 
 interface UserSelectorProps {
@@ -27,30 +27,21 @@ export const UserSelector: React.FC<UserSelectorProps> = ({
 
     const loadUsers = async () => {
         try {
-            // For now, we'll create a mock user since the Users API might not be fully implemented
-            // In a real app, this would be: const users = await jobApi.getUsers();
-            const mockUsers: UserType[] = [
-                {
-                    id: '00000000-0000-0000-0000-000000000001',
-                    organizationId: '00000000-0000-0000-0000-000000000001',
-                    email: 'john.doe@example.com',
-                    firstName: 'John',
-                    lastName: 'Doe',
-                    role: 1, // User role
-                    isActive: true,
-                    externalIds: [],
-                    createdAt: new Date().toISOString(),
-                    updatedAt: new Date().toISOString()
-                }
-            ];
-            setUsers(mockUsers);
+            setLoading(true);
+            setError(null);
+
+            const fetchedUsers = await getUsers();
+            setUsers(fetchedUsers);
 
             // Auto-select the first user if none selected
-            if (!selectedUserId && mockUsers.length > 0) {
-                onUserSelect(mockUsers[0].id);
+            if (!selectedUserId && fetchedUsers.length > 0) {
+                onUserSelect(fetchedUsers[0].id);
             }
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Failed to load users');
+            console.error('Error loading users:', err);
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -70,19 +61,11 @@ export const UserSelector: React.FC<UserSelectorProps> = ({
         setError(null);
 
         try {
-            // For testing, create a mock user
-            const newUser: UserType = {
-                id: `user-${Date.now()}`,
-                organizationId: '00000000-0000-0000-0000-000000000001',
-                email: newUserData.email,
-                firstName: newUserData.firstName,
-                lastName: newUserData.lastName,
-                role: 1,
-                isActive: true,
-                externalIds: [],
-                createdAt: new Date().toISOString(),
-                updatedAt: new Date().toISOString()
-            };
+            const newUser = await createUser(
+                newUserData.firstName,
+                newUserData.lastName,
+                newUserData.email
+            );
 
             setUsers(prev => [...prev, newUser]);
             onUserSelect(newUser.id);
@@ -90,6 +73,7 @@ export const UserSelector: React.FC<UserSelectorProps> = ({
             setNewUserData({ email: '', firstName: '', lastName: '' });
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Failed to create user');
+            console.error('Error creating user:', err);
         } finally {
             setLoading(false);
         }

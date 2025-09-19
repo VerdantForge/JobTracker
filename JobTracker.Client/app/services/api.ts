@@ -7,8 +7,37 @@ import type {
     AddApplicationNoteDto,
     ScheduleFollowUpDto,
     RecordFollowUpDto,
-    ApplicationStatus
+    ApplicationStatus,
+    User
 } from '~/types/jobApplication';
+
+// Backend User DTOs
+export interface UserDto {
+    id: string;
+    displayName: string;
+    type: UserType;
+    active: boolean;
+    createdAt: string;
+    updatedAt: string;
+    archivedAt?: string;
+}
+
+export interface CreateUserDto {
+    displayName: string;
+    type?: UserType;
+    active?: boolean;
+}
+
+export interface UpdateUserDto {
+    displayName?: string;
+    type?: UserType;
+    active?: boolean;
+}
+
+export enum UserType {
+    Human = 0,
+    Bot = 1
+}
 
 const API_BASE_URL = 'http://localhost:5138/api';
 
@@ -178,7 +207,82 @@ export const jobApi = {
         });
         return handleResponse<Company>(response);
     },
+
+    // Users
+    async getUsers(): Promise<UserDto[]> {
+        const response = await fetch(`${API_BASE_URL}/users`);
+        return handleResponse<UserDto[]>(response);
+    },
+
+    async getUser(id: string): Promise<UserDto> {
+        const response = await fetch(`${API_BASE_URL}/users/${id}`);
+        return handleResponse<UserDto>(response);
+    },
+
+    async createUser(data: CreateUserDto): Promise<UserDto> {
+        const response = await fetch(`${API_BASE_URL}/users`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        });
+        return handleResponse<UserDto>(response);
+    },
+
+    async updateUser(id: string, data: UpdateUserDto): Promise<void> {
+        const response = await fetch(`${API_BASE_URL}/users/${id}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data),
+        });
+        await handleResponse<void>(response);
+    },
+
+    async deleteUser(id: string): Promise<void> {
+        const response = await fetch(`${API_BASE_URL}/users/${id}`, {
+            method: 'DELETE',
+        });
+        await handleResponse<void>(response);
+    },
 };
+
+// Helper function to convert backend UserDto to frontend User type
+function convertUserDtoToUser(userDto: UserDto): User {
+    // Parse displayName to extract firstName and lastName
+    const nameParts = userDto.displayName.split(' ');
+    const firstName = nameParts[0] || '';
+    const lastName = nameParts.slice(1).join(' ') || '';
+
+    return {
+        id: userDto.id,
+        organizationId: '00000000-0000-0000-0000-000000000001', // Default org ID
+        email: `${firstName.toLowerCase()}.${lastName.toLowerCase()}@example.com`, // Generate email from name
+        firstName,
+        lastName,
+        role: 1, // UserRole.User
+        isActive: userDto.active,
+        externalIds: [],
+        createdAt: userDto.createdAt,
+        updatedAt: userDto.updatedAt,
+        archivedAt: userDto.archivedAt
+    };
+}
+
+// Helper function to get users in frontend User format
+export async function getUsers(): Promise<User[]> {
+    const userDtos = await jobApi.getUsers();
+    return userDtos.map(convertUserDtoToUser);
+}
+
+// Helper function to create user with frontend User format
+export async function createUser(firstName: string, lastName: string, email: string): Promise<User> {
+    const displayName = `${firstName} ${lastName}`;
+    const userDto = await jobApi.createUser({ displayName, type: UserType.Human, active: true });
+    return convertUserDtoToUser(userDto);
+}
 
 // Helper function to update application status
 export async function updateApplicationStatus(applicationId: string, newStatus: ApplicationStatus): Promise<JobApplication> {
