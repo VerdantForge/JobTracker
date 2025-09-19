@@ -113,7 +113,10 @@ export const jobApi = {
 function getJobStatusFromStorage(jobId: string): JobStatus | null {
     try {
         const stored = localStorage.getItem(`job-status-${jobId}`);
-        return stored as JobStatus || null;
+        if (stored && Object.values(JobStatus).includes(stored as JobStatus)) {
+            return stored as JobStatus;
+        }
+        return null;
     } catch {
         return null;
     }
