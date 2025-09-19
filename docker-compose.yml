@@ -19,5 +19,16 @@ services:
       retries: 3
       start_period: 30s
 
+  pgweb:
+    image: sosedoff/pgweb
+    container_name: jobtracker-pgweb
+    depends_on:
+      - postgres
+    environment:
+      DATABASE_URL: postgres://jobtracker:jobtracker_dev_password@postgres:5432/jobtracker?sslmode=disable
+    command: [ "--bind=0.0.0.0", "--listen=8081" ]
+    ports:
+      - "8081:8081"
+
 volumes:
   postgres_data:
