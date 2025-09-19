@@ -297,5 +297,5 @@ dotnet outdated -u --project tests/JobTracker.Tests/JobTracker.Tests.csproj
 - [ ] Simple Ingestor for the JobUp platform
 - [ ] Persitance through Postgres EF connection
 - [ ] Assigning Applications to users
-- [ ] Refactor the frontend to deal with job postings and applications seperatly as was planned in the original specification
+- [X] Refactor the frontend to deal with job postings and applications seperatly as was planned in the original specification
 - [ ] Selection User bot creation
