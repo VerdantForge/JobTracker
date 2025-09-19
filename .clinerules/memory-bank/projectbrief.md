@@ -1,33 +1,39 @@
 # JobTracker Project Brief
 
 ## Project Overview
-JobTracker is a .NET 8.0 Web API application designed to track job applications, companies, and user information. It serves as a backend API for managing job search activities.
+JobTracker is a collaborative platform for job applications with an API-first design. Built as a .NET 8.0 Web API, it serves as a backend for managing comprehensive job search workflows with multi-tenant support and AI + human collaboration capabilities.
 
-## Core Requirements
-- RESTful API for job tracking functionality
-- Entity Framework Core with In-Memory database for development
-- Clean architecture with Domain-Driven Design principles
-- Comprehensive testing suite
-- Proper debugging and development tooling
+## Core Mission
+- **API-First Design**: Easy integration into broader workflows and tooling
+- **AI + Human Collaboration**: Playground for hybrid AI + Human job application workflows
+- **Multi-Tenant Platform**: Support for organizations with proper data isolation
+- **Extensibility**: Foundation for ingestion pipelines and workflow automation
 
-## Key Components
-- **API Controllers**: Handle HTTP requests for Users, Companies, and Job Postings
-- **Domain Entities**: Core business objects (User, Company, JobPosting, BaseEntity)
-- **Value Objects**: Encapsulated business values (SalaryRange, LanguageRequirement, ExternalId)
-- **DTOs**: Data transfer objects for API communication
-- **Persistence Layer**: Entity Framework configuration and DbContext
-- **Testing**: Unit tests for all domain components
+## Key Architectural Principles
+- **Multi-tenant collaboration**: Organization-scoped data with proper visibility controls
+- **AI + human augmentation**: Built-in support for AI agents and human users
+- **Clear provenance**: Track who (human/AI) created/modified what and when
+- **Extensibility**: Designed for ingestion pipelines and workflow extensions
 
-## Technology Stack
+## Visibility & Tenancy Model
+Two distinct visibility classes:
+1. **Public (globally visible)**: Ingested Company records and public JobPosting records
+2. **Organization-scoped**: User-created JobPostings, Applications, Conversations, Attachments, and internal enrichment artifacts (all carry OrganizationId)
+
+Users may belong to multiple organizations via membership records. Authorization enforces users can only mutate entities within orgs they're members of.
+
+## Core Technology Stack
 - .NET 8.0
 - ASP.NET Core Web API
-- Entity Framework Core (In-Memory for development)
+- Entity Framework Core with PostgreSQL
 - xUnit for testing
+- Swashbuckle for OpenAPI/Swagger documentation
 - Visual Studio Code with C# DevKit
 
 ## Development Goals
 - Maintainable and testable code structure
-- Proper debugging and development experience
-- Clear API documentation
-- Comprehensive test coverage
-- Following .NET best practices
+- Comprehensive debugging and development experience
+- Interactive API documentation via Swagger UI
+- Full test coverage for domain components
+- Following .NET best practices and DDD principles
+- Support for database migrations and schema evolution
