@@ -179,4 +179,56 @@ public static class EntityMappingExtensions
     {
         return LanguageRequirement.Create(dto.LanguageCode, dto.Level);
     }
+
+    // JobApplication mappings
+    public static JobApplicationDto ToDto(this JobApplication jobApplication)
+    {
+        return new JobApplicationDto(
+            jobApplication.Id,
+            jobApplication.UserId,
+            jobApplication.JobPostingId,
+            jobApplication.Status,
+            jobApplication.AppliedAt,
+            jobApplication.StatusUpdatedAt,
+            jobApplication.Notes,
+            jobApplication.CoverLetter,
+            jobApplication.Resume,
+            jobApplication.ApplicationSource,
+            jobApplication.ExpectedSalaryMin,
+            jobApplication.ExpectedSalaryMax,
+            jobApplication.SalaryCurrency,
+            jobApplication.LastFollowUpAt,
+            jobApplication.NextFollowUpAt,
+            jobApplication.InterviewDate,
+            jobApplication.InterviewNotes,
+            jobApplication.InterviewType,
+            jobApplication.User?.ToDto(),
+            jobApplication.JobPosting?.ToDto(),
+            jobApplication.CreatedAt,
+            jobApplication.UpdatedAt,
+            jobApplication.ArchivedAt
+        );
+    }
+
+    public static JobApplication ToEntity(this CreateJobApplicationDto dto)
+    {
+        return new JobApplication
+        {
+            UserId = dto.UserId,
+            JobPostingId = dto.JobPostingId,
+            Status = dto.Status,
+            AppliedAt = dto.AppliedAt ?? DateTimeOffset.UtcNow,
+            Notes = dto.Notes,
+            CoverLetter = dto.CoverLetter,
+            Resume = dto.Resume,
+            ApplicationSource = dto.ApplicationSource,
+            ExpectedSalaryMin = dto.ExpectedSalaryMin,
+            ExpectedSalaryMax = dto.ExpectedSalaryMax,
+            SalaryCurrency = dto.SalaryCurrency,
+            NextFollowUpAt = dto.NextFollowUpAt,
+            InterviewDate = dto.InterviewDate,
+            InterviewNotes = dto.InterviewNotes,
+            InterviewType = dto.InterviewType
+        };
+    }
 }

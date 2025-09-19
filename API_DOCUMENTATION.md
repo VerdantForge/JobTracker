@@ -73,6 +73,43 @@ http://localhost:5138/openapi/v1.json
 - `SetSalaryRangeDto` - Salary range setting payload
 - `AddLanguageRequirementDto` - Language requirement addition payload
 
+### 4. Job Applications Controller (`/api/jobapplications`)
+
+**Endpoints:**
+- `GET /api/jobapplications` - Get all active job applications (with optional filters: userId, jobPostingId, status)
+- `GET /api/jobapplications/{id}` - Get job application by ID
+- `POST /api/jobapplications` - Create new job application
+- `PUT /api/jobapplications/{id}` - Update job application
+- `DELETE /api/jobapplications/{id}` - Archive job application (soft delete)
+- `PUT /api/jobapplications/{id}/status` - Update application status
+- `POST /api/jobapplications/{id}/notes` - Add note to application
+- `PUT /api/jobapplications/{id}/followup` - Schedule follow-up
+- `POST /api/jobapplications/{id}/followup` - Record follow-up
+- `GET /api/jobapplications/archived` - Get archived job applications
+- `POST /api/jobapplications/{id}/restore` - Restore archived job application
+- `GET /api/jobapplications/stats` - Get application statistics (with optional userId filter)
+
+**DTOs:**
+- `JobApplicationDto` - Full job application representation
+- `CreateJobApplicationDto` - Job application creation payload
+- `UpdateJobApplicationDto` - Job application update payload (partial)
+- `UpdateApplicationStatusDto` - Status update payload
+- `AddApplicationNoteDto` - Note addition payload
+- `ScheduleFollowUpDto` - Follow-up scheduling payload
+- `RecordFollowUpDto` - Follow-up recording payload
+
+**Application Status Values:**
+- `0` - Applied
+- `1` - InReview
+- `2` - PhoneScreening
+- `3` - TechnicalInterview
+- `4` - OnSiteInterview
+- `5` - FinalInterview
+- `6` - Offered
+- `7` - Accepted
+- `8` - Rejected
+- `9` - Withdrawn
+
 ## Common Features
 
 ### Soft Delete Architecture
@@ -135,9 +172,56 @@ Content-Type: application/json
 }
 ```
 
+### Create a Job Application
+```http
+POST /api/jobapplications
+Content-Type: application/json
+
+{
+  "userId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "jobPostingId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "status": 0,
+  "notes": "Applied through LinkedIn",
+  "applicationSource": "LinkedIn",
+  "expectedSalaryMin": 80000,
+  "expectedSalaryMax": 100000,
+  "salaryCurrency": "USD"
+}
+```
+
+### Update Application Status
+```http
+PUT /api/jobapplications/{id}/status
+Content-Type: application/json
+
+{
+  "status": 3
+}
+```
+
+### Add Note to Application
+```http
+POST /api/jobapplications/{id}/notes
+Content-Type: application/json
+
+{
+  "note": "Had a great phone interview, waiting for next steps"
+}
+```
+
 ### Search Job Postings
 ```http
 GET /api/jobpostings/search?title=developer&location=remote&contractType=0
+```
+
+### Filter Job Applications
+```http
+GET /api/jobapplications?userId=3fa85f64-5717-4562-b3fc-2c963f66afa6&status=1
+```
+
+### Get Application Statistics
+```http
+GET /api/jobapplications/stats?userId=3fa85f64-5717-4562-b3fc-2c963f66afa6
 ```
 
 ## Architecture Notes
