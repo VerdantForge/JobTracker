@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, forwardRef, useImperativeHandle } from 'react';
 import {
     DndContext,
     DragOverlay,
@@ -20,6 +20,10 @@ interface KanbanBoardProps {
     className?: string;
 }
 
+export interface KanbanBoardRef {
+    loadJobs: () => void;
+}
+
 const COLUMN_CONFIG = [
     { id: JobStatus.ToApply, title: 'To Apply', color: 'bg-blue-100 border-blue-300' },
     { id: JobStatus.Applied, title: 'Applied', color: 'bg-yellow-100 border-yellow-300' },
@@ -29,7 +33,7 @@ const COLUMN_CONFIG = [
     { id: JobStatus.Withdrawn, title: 'Withdrawn', color: 'bg-gray-100 border-gray-300' },
 ];
 
-export function KanbanBoard({ className = '' }: KanbanBoardProps) {
+export const KanbanBoard = forwardRef<KanbanBoardRef, KanbanBoardProps>(({ className = '' }, ref) => {
     const [jobs, setJobs] = useState<JobPosting[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -44,10 +48,6 @@ export function KanbanBoard({ className = '' }: KanbanBoardProps) {
         })
     );
 
-    useEffect(() => {
-        loadJobs();
-    }, []);
-
     const loadJobs = async () => {
         try {
             setLoading(true);
@@ -60,6 +60,14 @@ export function KanbanBoard({ className = '' }: KanbanBoardProps) {
             setLoading(false);
         }
     };
+
+    useImperativeHandle(ref, () => ({
+        loadJobs
+    }));
+
+    useEffect(() => {
+        loadJobs();
+    }, []);
 
     const handleDragStart = (event: DragStartEvent) => {
         const { active } = event;
@@ -160,4 +168,4 @@ export function KanbanBoard({ className = '' }: KanbanBoardProps) {
             )}
         </div>
     );
-}
+});
