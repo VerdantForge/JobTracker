@@ -2,6 +2,10 @@
 import json
 import re
 import requests
+import yaml
+import hashlib
+from datetime import datetime
+from pathlib import Path
 from bs4 import BeautifulSoup
 from typing import Generator
 
@@ -110,3 +114,88 @@ def scrape_all_job_detail_urls_from_search_url(search_url: str) -> list[str]:
         return []
     
     return all_job_urls
+
+
+def load_config(config_path: str = "config.yml") -> dict:
+    """Load the configuration from YAML file."""
+    try:
+        with open(config_path, 'r', encoding='utf-8') as file:
+            return yaml.safe_load(file)
+    except FileNotFoundError:
+        print(f"Config file {config_path} not found!")
+        return {}
+    except yaml.YAMLError as e:
+        print(f"Error parsing YAML file: {e}")
+        return {}
+
+
+def generate_filename_from_url(url: str) -> str:
+    """Generate a safe filename from a URL by creating a hash."""
+    # Create a hash of the URL to ensure unique, safe filenames
+    url_hash = hashlib.md5(url.encode('utf-8')).hexdigest()[:8]
+    
+    # Extract some meaningful part from the URL if possible
+    if 'term=' in url:
+        term_match = re.search(r'term=([^&]+)', url)
+        if term_match:
+            term = term_match.group(1).replace('%20', '_').replace('%', '')
+            return f"results_{term}_{url_hash}.json"
+    
+    return f"results_{url_hash}.json"
+
+
+def save_results_to_file(job_urls: list[str], filename: str) -> None:
+    """Save the scraped job URLs to a JSON file."""
+    results = {
+        "scraped_at": str(datetime.now().isoformat()),
+        "total_jobs": len(job_urls),
+        "job_urls": job_urls
+    }
+    
+    try:
+        with open(filename, 'w', encoding='utf-8') as f:
+            json.dump(results, f, indent=2, ensure_ascii=False)
+        print(f"Saved {len(job_urls)} job URLs to {filename}")
+    except IOError as e:
+        print(f"Error saving to {filename}: {e}")
+
+
+def main():
+    """Main function to scrape job URLs from all search URLs in config and save to separate files."""
+    # Load configuration
+    config = load_config()
+    
+    if not config or 'target_search_urls' not in config:
+        print("No target_search_urls found in config.yml")
+        return
+    
+    search_urls = config['target_search_urls']
+    
+    if not search_urls:
+        print("No search URLs found in configuration")
+        return
+    
+    print(f"Found {len(search_urls)} search URLs to process")
+    
+    # Process each search URL
+    for i, search_url in enumerate(search_urls, 1):
+        print(f"\nProcessing search URL {i}/{len(search_urls)}: {search_url}")
+        
+        # Scrape job URLs from this search URL
+        job_urls = scrape_all_job_detail_urls_from_search_url(search_url)
+        
+        if job_urls:
+            # Generate filename for this search URL
+            filename = generate_filename_from_url(search_url)
+            
+            # Save results to file
+            save_results_to_file(job_urls, filename)
+        else:
+            print(f"No job URLs found for search URL: {search_url}")
+    
+    print("\nScraping completed!")
+
+
+if __name__ == "__main__":
+    main()
+
