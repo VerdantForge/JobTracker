@@ -1,8 +1,11 @@
 import unittest
-from unittest.mock import patch, Mock
+from unittest.mock import patch, Mock, mock_open, MagicMock
 import json
 import os
 import sys
+import tempfile
+import yaml
+from datetime import datetime
 
 # Add the parent directory to the path so we can import the module
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
@@ -11,7 +14,11 @@ from id_scraper import (
     get_max_num_pages,
     get_next_page_url,
     scrape_job_detail_urls_from_page,
-    scrape_all_job_detail_urls_from_search_url
+    scrape_all_job_detail_urls_from_search_url,
+    load_config,
+    generate_filename_from_url,
+    save_results_to_file,
+    main
 )
 from bs4 import BeautifulSoup
 
@@ -215,6 +222,235 @@ class TestIdScraper(unittest.TestCase):
         for url in result_urls:
             self.assertIn('https://www.jobup.ch/en/jobs/detail/', url, 
                          "All returned URLs should be valid job detail URLs")
+
+
+class TestMainFunction(unittest.TestCase):
+    """Test class for main function and its helper functions"""
+    
+    def setUp(self):
+        """Set up test fixtures for main function tests"""
+        self.test_config = {
+            'target_search_urls': [
+                'https://www.jobup.ch/en/jobs/?term=key%20account',
+                'https://www.jobup.ch/en/jobs/?term=sales%20manager'
+            ]
+        }
+        
+        self.sample_job_urls = [
+            'https://www.jobup.ch/en/jobs/detail/123/',
+            'https://www.jobup.ch/en/jobs/detail/456/',
+            'https://www.jobup.ch/en/jobs/detail/789/'
+        ]
+    
+    def test_load_config_success(self):
+        """Test successful config loading"""
+        config_content = yaml.dump(self.test_config)
+        
+        with patch('builtins.open', mock_open(read_data=config_content)):
+            result = load_config('test_config.yml')
+            
+        self.assertEqual(result, self.test_config)
+        self.assertIn('target_search_urls', result)
+        self.assertEqual(len(result['target_search_urls']), 2)
+    
+    def test_load_config_file_not_found(self):
+        """Test config loading when file doesn't exist"""
+        with patch('builtins.open', side_effect=FileNotFoundError()):
+            with patch('builtins.print') as mock_print:
+                result = load_config('nonexistent.yml')
+                
+        self.assertEqual(result, {})
+        mock_print.assert_called_with("Config file nonexistent.yml not found!")
+    
+    def test_load_config_yaml_error(self):
+        """Test config loading with invalid YAML"""
+        invalid_yaml = "invalid: yaml: content: [\n  - unclosed"
+        
+        with patch('builtins.open', mock_open(read_data=invalid_yaml)):
+            with patch('builtins.print') as mock_print:
+                result = load_config('invalid.yml')
+                
+        self.assertEqual(result, {})
+        # Check that error message was printed
+        mock_print.assert_called()
+        self.assertTrue(any("Error parsing YAML" in str(call) for call in mock_print.call_args_list))
+    
+    def test_generate_filename_from_url_with_term(self):
+        """Test filename generation with search term"""
+        url = "https://www.jobup.ch/en/jobs/?term=key%20account&region=30"
+        filename = generate_filename_from_url(url)
+        
+        self.assertIn('key_account', filename)
+        self.assertTrue(filename.startswith('results_'))
+        self.assertTrue(filename.endswith('.json'))
+        self.assertRegex(filename, r'results_key_account_[a-f0-9]{8}\.json')
+    
+    def test_generate_filename_from_url_without_term(self):
+        """Test filename generation without search term"""
+        url = "https://www.jobup.ch/en/jobs/?region=30&publication-date=7"
+        filename = generate_filename_from_url(url)
+        
+        self.assertTrue(filename.startswith('results_'))
+        self.assertTrue(filename.endswith('.json'))
+        self.assertRegex(filename, r'results_[a-f0-9]{8}\.json')
+    
+    def test_generate_filename_consistency(self):
+        """Test that same URL generates same filename"""
+        url = "https://www.jobup.ch/en/jobs/?term=developer"
+        filename1 = generate_filename_from_url(url)
+        filename2 = generate_filename_from_url(url)
+        
+        self.assertEqual(filename1, filename2)
+    
+    @patch('builtins.open', new_callable=mock_open)
+    @patch('json.dump')
+    @patch('id_scraper.datetime')
+    def test_save_results_to_file_success(self, mock_datetime, mock_json_dump, mock_file):
+        """Test successful saving of results to file"""
+        # Mock datetime
+        mock_now = datetime(2025, 9, 28, 10, 30, 45)
+        mock_datetime.now.return_value = mock_now
+        
+        filename = "test_results.json"
+        save_results_to_file(self.sample_job_urls, filename)
+        
+        # Verify file was opened for writing
+        mock_file.assert_called_once_with(filename, 'w', encoding='utf-8')
+        
+        # Verify json.dump was called with correct data
+        mock_json_dump.assert_called_once()
+        call_args = mock_json_dump.call_args[0]
+        saved_data = call_args[0]
+        
+        self.assertEqual(saved_data['total_jobs'], 3)
+        self.assertEqual(saved_data['job_urls'], self.sample_job_urls)
+        self.assertEqual(saved_data['scraped_at'], mock_now.isoformat())
+    
+    @patch('builtins.open', side_effect=IOError("Permission denied"))
+    def test_save_results_to_file_io_error(self, mock_file):
+        """Test handling of IO errors when saving results"""
+        with patch('builtins.print') as mock_print:
+            save_results_to_file(self.sample_job_urls, "test_results.json")
+            
+        mock_print.assert_called()
+        # Check that error message was printed
+        self.assertTrue(any("Error saving to" in str(call) for call in mock_print.call_args_list))
+    
+    @patch('id_scraper.save_results_to_file')
+    @patch('id_scraper.generate_filename_from_url')
+    @patch('id_scraper.scrape_all_job_detail_urls_from_search_url')
+    @patch('id_scraper.load_config')
+    def test_main_function_success(self, mock_load_config, mock_scrape, mock_generate_filename, mock_save):
+        """Test successful execution of main function"""
+        # Setup mocks
+        mock_load_config.return_value = self.test_config
+        mock_scrape.side_effect = [
+            ['https://www.jobup.ch/en/jobs/detail/123/', 'https://www.jobup.ch/en/jobs/detail/456/'],
+            ['https://www.jobup.ch/en/jobs/detail/789/']
+        ]
+        mock_generate_filename.side_effect = ['results_1.json', 'results_2.json']
+        
+        with patch('builtins.print') as mock_print:
+            main()
+        
+        # Verify config was loaded
+        mock_load_config.assert_called_once()
+        
+        # Verify scraping was called for each URL
+        self.assertEqual(mock_scrape.call_count, 2)
+        mock_scrape.assert_any_call(self.test_config['target_search_urls'][0])
+        mock_scrape.assert_any_call(self.test_config['target_search_urls'][1])
+        
+        # Verify filename generation was called for each URL
+        self.assertEqual(mock_generate_filename.call_count, 2)
+        
+        # Verify save was called for each result
+        self.assertEqual(mock_save.call_count, 2)
+        mock_save.assert_any_call(['https://www.jobup.ch/en/jobs/detail/123/', 'https://www.jobup.ch/en/jobs/detail/456/'], 'results_1.json')
+        mock_save.assert_any_call(['https://www.jobup.ch/en/jobs/detail/789/'], 'results_2.json')
+        
+        # Verify progress messages were printed
+        mock_print.assert_called()
+        print_calls = [str(call) for call in mock_print.call_args_list]
+        self.assertTrue(any("Found 2 search URLs to process" in call for call in print_calls))
+        self.assertTrue(any("Scraping completed!" in call for call in print_calls))
+    
+    @patch('id_scraper.load_config')
+    def test_main_function_no_config(self, mock_load_config):
+        """Test main function when config is empty or missing"""
+        mock_load_config.return_value = {}
+        
+        with patch('builtins.print') as mock_print:
+            main()
+        
+        mock_print.assert_called_with("No target_search_urls found in config.yml")
+    
+    @patch('id_scraper.load_config')
+    def test_main_function_empty_urls(self, mock_load_config):
+        """Test main function when target_search_urls is empty"""
+        mock_load_config.return_value = {'target_search_urls': []}
+        
+        with patch('builtins.print') as mock_print:
+            main()
+        
+        mock_print.assert_called_with("No search URLs found in configuration")
+    
+    @patch('id_scraper.save_results_to_file')
+    @patch('id_scraper.generate_filename_from_url')
+    @patch('id_scraper.scrape_all_job_detail_urls_from_search_url')
+    @patch('id_scraper.load_config')
+    def test_main_function_no_results_found(self, mock_load_config, mock_scrape, mock_generate_filename, mock_save):
+        """Test main function when no job URLs are found"""
+        mock_load_config.return_value = {'target_search_urls': ['https://example.com']}
+        mock_scrape.return_value = []  # No URLs found
+        
+        with patch('builtins.print') as mock_print:
+            main()
+        
+        # Verify scraping was attempted
+        mock_scrape.assert_called_once_with('https://example.com')
+        
+        # Verify no save was called since no URLs were found
+        mock_save.assert_not_called()
+        mock_generate_filename.assert_not_called()
+        
+        # Verify error message was printed
+        print_calls = [str(call) for call in mock_print.call_args_list]
+        self.assertTrue(any("No job URLs found for search URL" in call for call in print_calls))
+    
+    @patch('id_scraper.save_results_to_file')
+    @patch('id_scraper.generate_filename_from_url')
+    @patch('id_scraper.scrape_all_job_detail_urls_from_search_url')
+    @patch('id_scraper.load_config')
+    def test_main_function_mixed_results(self, mock_load_config, mock_scrape, mock_generate_filename, mock_save):
+        """Test main function when some URLs return results and others don't"""
+        mock_load_config.return_value = {
+            'target_search_urls': [
+                'https://example1.com',
+                'https://example2.com',
+                'https://example3.com'
+            ]
+        }
+        # First URL returns results, second returns empty, third returns results
+        mock_scrape.side_effect = [
+            ['https://www.jobup.ch/en/jobs/detail/123/'],
+            [],
+            ['https://www.jobup.ch/en/jobs/detail/456/', 'https://www.jobup.ch/en/jobs/detail/789/']
+        ]
+        mock_generate_filename.side_effect = ['results_1.json', 'results_3.json']
+        
+        with patch('builtins.print') as mock_print:
+            main()
+        
+        # Verify all URLs were attempted
+        self.assertEqual(mock_scrape.call_count, 3)
+        
+        # Verify save was called only for URLs with results (2 times)
+        self.assertEqual(mock_save.call_count, 2)
+        
+        # Verify error message was printed for the empty result
+        print_calls = [str(call) for call in mock_print.call_args_list]
+        self.assertTrue(any("No job URLs found for search URL: https://example2.com" in call for call in print_calls))
 
 
 if __name__ == '__main__':
