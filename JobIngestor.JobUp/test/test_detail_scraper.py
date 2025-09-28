@@ -162,6 +162,28 @@ class TestJobUpDetailScraper:
         lang = self.scraper._detect_language('')
         assert lang == 'en'  # Default
     
+    def test_fetch_html_method_exists(self):
+        """Test that the fetch_html method exists and has proper signature."""
+        # Just test that the method exists - we won't make actual HTTP requests in tests
+        assert hasattr(self.scraper, 'fetch_html')
+        assert hasattr(self.scraper, 'scrape_from_url')
+        assert hasattr(self.scraper, 'session')
+    
+    def test_scrape_job_detail_with_url_parameter(self):
+        """Test that scrape_job_detail accepts url parameter."""
+        html_content = self.load_test_html()
+        
+        # Test that the method accepts both html_content and url parameters
+        result = self.scraper.scrape_job_detail(
+            html_content=html_content,
+            url='https://www.jobup.ch/en/jobs/detail/e920875c-6eac-48d9-b5f2-2b5403648049/'
+        )
+        
+        # Should work the same as before
+        assert 'job_posting' in result
+        assert 'company' in result
+        assert 'metadata' in result
+    
     def test_json_ld_extraction(self):
         """Test JSON-LD structured data extraction."""
         from bs4 import BeautifulSoup
@@ -196,6 +218,12 @@ def main():
         
         test_instance.test_language_detection()
         print("✓ Language detection test passed")
+        
+        test_instance.test_fetch_html_method_exists()
+        print("✓ URL functionality test passed")
+        
+        test_instance.test_scrape_job_detail_with_url_parameter()
+        print("✓ URL parameter test passed")
         
         print("\nAll tests passed! 🎉")
         

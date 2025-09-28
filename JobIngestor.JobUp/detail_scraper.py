@@ -7,6 +7,7 @@ from JobUp.ch job detail pages.
 
 import json
 import re
+import requests
 from datetime import datetime
 from typing import Dict, List, Any, Optional
 from bs4 import BeautifulSoup
@@ -17,18 +18,31 @@ class JobUpDetailScraper:
     
     def __init__(self):
         self.base_url = "https://www.jobup.ch"
+        self.session = requests.Session()
+        # Set a user agent to avoid being blocked
+        self.session.headers.update({
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
+        })
     
-    def scrape_job_detail(self, html_content: str, original_url: str = None) -> Dict[str, Any]:
+    def scrape_job_detail(self, html_content: str = None, original_url: str = None, url: str = None) -> Dict[str, Any]:
         """
-        Extract job posting details from HTML content.
+        Extract job posting details from HTML content or URL.
         
         Args:
-            html_content: Raw HTML content from job detail page
-            original_url: Original URL of the job posting
+            html_content: Raw HTML content from job detail page (optional if url provided)
+            original_url: Original URL of the job posting (for metadata)
+            url: URL to scrape from (alternative to html_content)
             
         Returns:
             Dictionary containing job_posting, company, and metadata
         """
+        # If URL is provided, fetch the HTML content
+        if url and not html_content:
+            html_content = self.fetch_html(url)
+            original_url = original_url or url
+        elif not html_content:
+            raise ValueError("Either html_content or url must be provided")
+        
         soup = BeautifulSoup(html_content, 'html.parser')
         
         # Extract JSON-LD structured data
@@ -49,6 +63,38 @@ class JobUpDetailScraper:
             "company": company, 
             "metadata": metadata
         }
+    
+    def fetch_html(self, url: str) -> str:
+        """
+        Fetch HTML content from a URL.
+        
+        Args:
+            url: URL to fetch
+            
+        Returns:
+            HTML content as string
+            
+        Raises:
+            requests.RequestException: If the request fails
+        """
+        try:
+            response = self.session.get(url, timeout=30)
+            response.raise_for_status()
+            return response.text
+        except requests.RequestException as e:
+            raise Exception(f"Failed to fetch URL {url}: {str(e)}")
+    
+    def scrape_from_url(self, url: str) -> Dict[str, Any]:
+        """
+        Convenience method to scrape directly from a URL.
+        
+        Args:
+            url: JobUp.ch job posting URL
+            
+        Returns:
+            Dictionary containing job_posting, company, and metadata
+        """
+        return self.scrape_job_detail(url=url)
     
     def _extract_json_ld(self, soup: BeautifulSoup) -> Optional[Dict[str, Any]]:
         """Extract and parse JSON-LD structured data from the page."""
@@ -188,25 +234,77 @@ class JobUpDetailScraper:
         else:
             company['location'] = ''
         
-        # Employee count - would need additional scraping
-        company['employeeCount'] = 51  # Placeholder
+        # Employee count - extract from page if available
+        company['employeeCount'] = self._extract_employee_count(soup)
         
         # External IDs - extract company ID if available
         company['externalIds'] = []
-        # This would need to be extracted from the page source or API calls
-        company['externalIds'].append({
-            'system': 'jobup.ch',
-            'value': '41453'  # Placeholder
-        })
+        company_id = self._extract_company_id(soup)
+        if company_id:
+            company['externalIds'].append({
+                'system': 'jobup.ch',
+                'value': company_id
+            })
         
         return company
     
     def _extract_company_description(self, soup: BeautifulSoup) -> str:
         """Extract company description from the page."""
-        # Look for company description in various places
-        # This is a placeholder - actual implementation would need to
-        # identify the specific selectors for company information
-        return "Welcome to CPAutomation SA, an innovative and human-sized Swiss company, founded in 1999 and specialized in the design and manufacture of high-precision special-purpose machines. Active in the demanding field of microtechnology, CPAutomation SA is recognized as a leader in custom production equipment for the watchmaking and medical sectors, combining assembly, laser machining, and industrial vision systems. Our company is a member of the Nivalis Group SA."
+        # Try to extract company description from various sources
+        # Look for company info in structured data first
+        json_ld_scripts = soup.find_all('script', type='application/ld+json')
+        
+        for script in json_ld_scripts:
+            try:
+                data = json.loads(script.string)
+                if isinstance(data, list):
+                    for item in data:
+                        if item.get('@type') == 'JobPosting':
+                            hiring_org = item.get('hiringOrganization', {})
+                            if 'description' in hiring_org:
+                                return hiring_org['description']
+                elif isinstance(data, dict):
+                    if data.get('@type') == 'JobPosting':
+                        hiring_org = data.get('hiringOrganization', {})
+                        if 'description' in hiring_org:
+                            return hiring_org['description']
+            except (json.JSONDecodeError, AttributeError):
+                continue
+        
+        # Fallback: Extract from job description which often includes company info
+        job_description = soup.get_text()
+        
+        # Look for patterns that indicate company description
+        # Often company info is in the first paragraph of job descriptions
+        paragraphs = job_description.split('\n\n')
+        
+        for paragraph in paragraphs[:3]:  # Check first 3 paragraphs
+            paragraph = paragraph.strip()
+            # Skip if it's navigation, job title, or too short
+            if (len(paragraph) > 100 and 
+                'apply' not in paragraph.lower() and 
+                'save' not in paragraph.lower() and 
+                'easy' not in paragraph.lower() and
+                'workload' not in paragraph.lower() and
+                'contract' not in paragraph.lower()):
+                
+                # Clean up the text
+                lines = paragraph.split('\n')
+                cleaned_lines = []
+                for line in lines:
+                    line = line.strip()
+                    if (line and len(line) > 20 and 
+                        not line.lower().startswith('key information') and
+                        not line.lower().startswith('publication date') and
+                        not any(word in line.lower() for word in ['apply', 'save', 'salary', 'workload'])):
+                        cleaned_lines.append(line)
+                
+                if cleaned_lines:
+                    cleaned_text = ' '.join(cleaned_lines)
+                    return cleaned_text[:500] + "..." if len(cleaned_text) > 500 else cleaned_text
+        
+        # Final fallback
+        return "Company description not available"
     
     def _extract_metadata(self, soup: BeautifulSoup, original_url: str) -> Dict[str, Any]:
         """Extract metadata information."""
@@ -221,17 +319,139 @@ class JobUpDetailScraper:
             match = re.search(r'/([a-f0-9-]{36})/', original_url)
             if match:
                 metadata['job_id'] = match.group(1)
+            else:
+                metadata['job_id'] = 'unknown'
+        else:
+            metadata['job_id'] = 'unknown'
         
-        # Company ID - placeholder
-        metadata['company_id'] = '41453'
+        # Company ID - extract from page
+        metadata['company_id'] = self._extract_company_id(soup)
         
-        # Industry - would be extracted from page content
-        metadata['industry'] = 'Small and medium-sized industries'
+        # Industry - extract from page content
+        metadata['industry'] = self._extract_industry(soup)
         
-        # Category - would be extracted from breadcrumbs or page content
-        metadata['category'] = 'IT / Telecommunications > Software Development / Software Architecture'
+        # Category - extract from breadcrumbs or page content
+        metadata['category'] = self._extract_category(soup)
         
         return metadata
+    
+    def _extract_employee_count(self, soup: BeautifulSoup) -> int:
+        """Extract employee count from the page."""
+        # Look for employee count in various places
+        # Check for text patterns like "51-100 employees", "50+ employees", etc.
+        page_text = soup.get_text().lower()
+        
+        # Common patterns for employee count
+        import re
+        patterns = [
+            r'(\d+)\s*-\s*(\d+)\s*employ',  # "51-100 employees"
+            r'(\d+)\+\s*employ',            # "50+ employees"
+            r'(\d+)\s*employ',              # "51 employees"
+            r'team\s*of\s*(\d+)',           # "team of 51"
+            r'(\d+)\s*mitarbeiter',         # German: "51 Mitarbeiter"
+        ]
+        
+        for pattern in patterns:
+            matches = re.findall(pattern, page_text)
+            if matches:
+                if isinstance(matches[0], tuple):
+                    # Range like "51-100", take the lower bound
+                    return int(matches[0][0])
+                else:
+                    return int(matches[0])
+        
+        # Default fallback
+        return None
+    
+    def _extract_company_id(self, soup: BeautifulSoup) -> str:
+        """Extract company ID from the page."""
+        # Look for company ID in various places
+        # Check page source, URLs, or data attributes
+        
+        # Look in page source for company-related URLs or IDs
+        page_html = str(soup)
+        
+        # Pattern for company IDs in URLs or data attributes
+        import re
+        patterns = [
+            r'company[/-](\d+)',           # company/12345 or company-12345
+            r'companyId["\']?\s*[:=]\s*["\']?(\d+)',  # companyId: 12345
+            r'employer[/-](\d+)',          # employer/12345
+        ]
+        
+        for pattern in patterns:
+            matches = re.findall(pattern, page_html, re.IGNORECASE)
+            if matches:
+                return matches[0]
+        
+        # Fallback: return unknown
+        return 'unknown'
+    
+    def _extract_industry(self, soup: BeautifulSoup) -> str:
+        """Extract industry from the page."""
+        # Look for industry information in structured data
+        json_ld_data = self._extract_json_ld(soup)
+        if json_ld_data and 'job_posting' in json_ld_data:
+            job_data = json_ld_data['job_posting']
+            if 'industry' in job_data:
+                return job_data['industry']
+        
+        # Look for industry in page content
+        page_text = soup.get_text().lower()
+        
+        # More specific industry keywords with priority
+        industries = {
+            'Pulp & Paper Industry': ['pulp', 'paper industry', 'paper mill'],
+            'Software & Technology': ['software development', 'programming', 'c++', 'java', 'python'],
+            'Manufacturing & Industrial': ['manufacturing', 'production', 'industrial equipment', 'factory'],
+            'Healthcare & Medical': ['healthcare', 'medical', 'hospital', 'pharmaceutical', 'biotech'],
+            'Financial Services': ['finance', 'banking', 'investment', 'financial services'],
+            'Consulting & Advisory': ['consulting', 'advisory', 'strategy', 'management consulting'],
+            'Education & Training': ['education', 'university', 'school', 'teaching', 'training'],
+            'Automotive': ['automotive', 'automobile', 'car manufacturer'],
+            'Telecommunications': ['telecommunications', 'telecom', 'networking'],
+        }
+        
+        # Check for specific matches first (more specific terms get priority)
+        for industry, keywords in industries.items():
+            for keyword in keywords:
+                if keyword in page_text:
+                    return industry
+        
+        return 'Other'
+    
+    def _extract_category(self, soup: BeautifulSoup) -> str:
+        """Extract job category from breadcrumbs or page content."""
+        # Look for breadcrumbs first
+        breadcrumb_data = self._extract_json_ld(soup)
+        if breadcrumb_data and 'breadcrumb' in breadcrumb_data:
+            breadcrumb = breadcrumb_data['breadcrumb']
+            items = breadcrumb.get('itemListElement', [])
+            if len(items) >= 3:
+                # Usually the last items in breadcrumb are the categories
+                categories = []
+                for item in items[1:]:  # Skip the first "Jobs" item
+                    name = item.get('item', {}).get('name', '')
+                    if name and name != 'Job offers':
+                        categories.append(name.replace('%20', ' '))
+                if categories:
+                    return ' > '.join(categories)
+        
+        # Look for category in meta tags or page content
+        category_meta = soup.find('meta', attrs={'name': 'category'})
+        if category_meta:
+            return category_meta.get('content', 'Other')
+        
+        # Look for job category patterns in text
+        page_text = soup.get_text().lower()
+        if 'software' in page_text and 'develop' in page_text:
+            return 'IT / Telecommunications > Software Development'
+        elif 'engineer' in page_text:
+            return 'Engineering'
+        elif 'manage' in page_text:
+            return 'Management'
+        
+        return 'Other'
     
     def _detect_language(self, text: str) -> str:
         """Simple language detection based on common words."""
@@ -260,7 +480,7 @@ def main():
     
     parser = argparse.ArgumentParser(description='JobUp.ch Detail Scraper')
     parser.add_argument('--input', '-i', help='Input HTML file path')
-    parser.add_argument('--url', '-u', help='Original job posting URL')
+    parser.add_argument('--url', '-u', help='JobUp.ch job posting URL to scrape')
     parser.add_argument('--output', '-o', help='Output JSON file path (optional)')
     parser.add_argument('--test', action='store_true', help='Run with test data')
     
@@ -268,7 +488,7 @@ def main():
     
     scraper = JobUpDetailScraper()
     
-    if args.test or not args.input:
+    if args.test or (not args.input and not args.url):
         # Use test data
         test_html_path = 'test/test_data/raw_data/job_details.html'
         test_url = 'https://www.jobup.ch/en/jobs/detail/e920875c-6eac-48d9-b5f2-2b5403648049/'
@@ -284,6 +504,15 @@ def main():
             return
         except Exception as e:
             print(f"Error processing test data: {e}")
+            return
+    elif args.url:
+        # Scrape from URL directly
+        try:
+            print(f"Fetching and scraping from URL: {args.url}")
+            result = scraper.scrape_from_url(args.url)
+            
+        except Exception as e:
+            print(f"Error scraping URL: {e}")
             return
     else:
         # Use provided input file
