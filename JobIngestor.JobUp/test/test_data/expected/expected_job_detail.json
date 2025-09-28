@@ -1,0 +1,41 @@
+{
+  "job_posting": {
+    "title": "Software Development Engineer",
+    "description": "CPAutomation développe, produit et fournit des équipements de production industriels clés en main. Expert en technologies laser, micromanipulation, assemblage et vision industrielle, CPAutomation équipe des entreprises leaders dans les domaines de l'horlogerie et du médical. Ses équipements sont composés d'éléments standardisés intégrant les technologies les plus modernes et innovantes. Sa relation clients de longue date est appréciée grâce à une haute qualité d'expertise, de service et de fiabilité.\n\nCPAutomation, une société suisse, fondée en 1999 et membre du Nivalis Group. www.cpautomation.ch\n\nAfin de renforcer nos équipes, nous recrutons un.e\n\nVos responsabilités principales :\n- Concevoir, développer, coder, qualifier, améliorer et documenter des logiciels standards pour la partie automate des machines industrielles\n- Participer à la mise en œuvre, à la formation ainsi qu'au support des machines chez nos clients\n- Prendre part à la planification des travaux avec le chef de projet et le responsable de l'équipe\n\nVotre profil :\n- Formation de technicien.ne ou d'ingénieur.e en automation\n- Expérience d'au moins 2 ans en programmation dans le domaine technique\n- Maîtrise des standards de programmation d'automates (Beckhoff un plus)\n- Aptitude à programmer des robots et/ou des systèmes de vision (Stäubli, Fanuc et Cognex)\n- Compréhension des concepts liés à la programmation orienté objet (C#, C++)\n- Français et anglais technique, allemand un plus\n- Personnalité dynamique et autonome, dotée de bonnes compétences relationnelles et d'un intérêt marqué pour les installations industrielles et pour la programmation\n\nNous vous offrons :\n- Un poste varié, passionnant et doté d'une grande autonomie\n- L'opportunité de rejoindre une équipe dynamique et motivée dans une entreprise « high-tech »\n- Un environnement de travail moderne et collaboratif au sein du parc technologique « Le Vivier », permettant de nombreuses synergies\n- Un lieu de travail au cœur de la Suisse Romande, facilement accessible en voiture ou en transport public\n\nEntrée en fonction : de suite ou à convenir\n\nSaisissez cette opportunité de rejoindre nos équipes en nous transmettant votre dossier de candidature complet (lettre de motivation, CV, diplômes, certificats de travail)",
+    "descriptionLanguageCode": "fr",
+    "applicationLink": "https://www.jobup.ch/en/jobs/detail/e920875c-6eac-48d9-b5f2-2b5403648049/",
+    "applicationType": "JobUp Easy Apply",
+    "location": "Villaz-St-Pierre, 1690, Switzerland",
+    "workloadFte": 1.0,
+    "contractType": "Permanent",
+    "publishedAt": "2025-09-23T00:00:00+02:00",
+    "spokenLanguageRequirements": [],
+    "externalIds": [
+      {
+        "system": "jobup.ch",
+        "value": "e920875c-6eac-48d9-b5f2-2b5403648049"
+      }
+    ]
+  },
+  "company": {
+    "name": "CPAutomation",
+    "description": "Welcome to CPAutomation SA, an innovative and human-sized Swiss company, founded in 1999 and specialized in the design and manufacture of high-precision special-purpose machines. Active in the demanding field of microtechnology, CPAutomation SA is recognized as a leader in custom production equipment for the watchmaking and medical sectors, combining assembly, laser machining, and industrial vision systems. Our company is a member of the Nivalis Group SA.",
+    "location": "Villaz-St-Pierre, 1690, Switzerland",
+    "employeeCount": 51,
+    "externalIds": [
+      {
+        "system": "jobup.ch",
+        "value": "41453"
+      }
+    ]
+  },
+  "metadata": {
+    "source": "jobup.ch",
+    "original_url": "https://www.jobup.ch/en/jobs/detail/e920875c-6eac-48d9-b5f2-2b5403648049/",
+    "scraped_at": "2025-09-28T00:00:00Z",
+    "job_id": "e920875c-6eac-48d9-b5f2-2b5403648049",
+    "company_id": "41453",
+    "industry": "Small and medium-sized industries",
+    "category": "IT / Telecommunications > Software Development / Software Architecture"
+  }
+}
