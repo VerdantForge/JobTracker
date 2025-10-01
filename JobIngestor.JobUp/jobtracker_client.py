@@ -111,13 +111,14 @@ class JobTrackerClient:
         # Handle error responses
         try:
             error_data = response.json()
+            error_message = error_data.get('detail') or error_data.get('title') or error_data.get('message') or 'Unknown error'
         except json.JSONDecodeError:
-            error_data = {"detail": response.text or "Unknown error"}
+            error_message = response.text or f"HTTP {response.status_code} error"
         
         raise JobTrackerAPIException(
-            f"API request failed with status {response.status_code}: {error_data.get('detail', 'Unknown error')}",
+            f"API request failed with status {response.status_code}: {error_message}",
             status_code=response.status_code,
-            response_data=error_data
+            response_data=error_data if 'error_data' in locals() else None
         )
     
     # Company operations

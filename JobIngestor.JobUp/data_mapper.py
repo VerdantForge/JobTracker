@@ -7,7 +7,7 @@ It handles field transformations, data validation, and type conversions.
 
 import re
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, List, Any, Optional
 
 
@@ -17,26 +17,32 @@ class JobUpDataMapper:
     def __init__(self):
         self.logger = logging.getLogger(__name__)
         
-        # Mapping for application types
+        # Mapping for application types (string to enum integer)
         self.application_type_mapping = {
-            'JobUp Easy Apply': 'ExternalPortal',
-            'External Portal': 'ExternalPortal', 
-            'LinkedIn Easy Apply': 'LinkedInEasyApply',
-            'Internal ATS': 'InternalATS',
-            'Generic Form': 'GenericForm'
+            'JobUp Easy Apply': 1,  # ExternalPortal
+            'External Portal': 1,   # ExternalPortal
+            'LinkedIn Easy Apply': 0,  # LinkedInEasyApply
+            'Internal ATS': 2,      # InternalATS
+            'Generic Form': 3       # GenericForm
         }
         
-        # Mapping for contract types
+        # Enum integer values for reference
+        # LinkedInEasyApply = 0, ExternalPortal = 1, InternalATS = 2, GenericForm = 3
+        
+        # Mapping for contract types (string to enum integer)
         self.contract_type_mapping = {
-            'Permanent': 'Permanent',
-            'Full-time': 'Permanent',
-            'Part-time': 'Permanent',  # Still permanent, just different workload
-            'Internship': 'Internship',
-            'Contractor': 'Contractor',
-            'Contract': 'Contractor',
-            'Fixed Term': 'FixedTerm',
-            'Temporary': 'FixedTerm'
+            'Permanent': 0,      # Permanent
+            'Full-time': 0,      # Permanent
+            'Part-time': 0,      # Permanent (still permanent, just different workload)
+            'Internship': 1,     # Internship
+            'Contractor': 2,     # Contractor
+            'Contract': 2,       # Contractor
+            'Fixed Term': 3,     # FixedTerm
+            'Temporary': 3       # FixedTerm
         }
+        
+        # Enum integer values for reference
+        # Permanent = 0, Internship = 1, Contractor = 2, FixedTerm = 3
         
         # Language mappings
         self.language_code_mapping = {
@@ -88,9 +94,9 @@ class JobUpDataMapper:
             'spokenLanguageRequirements': self._map_language_requirements(job_posting_data.get('spokenLanguageRequirements', []))
         }
         
-        # Add company ID if provided
+        # Add company ID if provided (convert to proper format)
         if company_id:
-            dto['companyId'] = company_id
+            dto['companyId'] = str(company_id)  # Ensure it's a string representation of GUID
         
         # Remove None values except for explicitly nullable fields
         nullable_fields = {'organizationId', 'description', 'descriptionLanguageCode', 'applicationLink', 
@@ -128,9 +134,9 @@ class JobUpDataMapper:
             'publishedAt': self._map_published_date(job_posting_data.get('publishedAt'))
         }
         
-        # Add company ID if provided
+        # Add company ID if provided (convert to proper format)
         if company_id:
-            dto['companyId'] = company_id
+            dto['companyId'] = str(company_id)  # Ensure it's a string representation of GUID
         
         # Remove None values (UpdateDto only includes fields to update)
         dto = {k: v for k, v in dto.items() if v is not None}
@@ -225,8 +231,8 @@ class JobUpDataMapper:
         
         return cleaned or ('' if required else None)
     
-    def _map_application_type(self, value: Any) -> Optional[str]:
-        """Map application type to JobTracker enum value."""
+    def _map_application_type(self, value: Any) -> Optional[int]:
+        """Map application type to JobTracker enum integer value."""
         if not value:
             return None
         
@@ -239,19 +245,19 @@ class JobUpDataMapper:
         # Fuzzy matching
         value_lower = value_str.lower()
         if 'linkedin' in value_lower:
-            return 'LinkedInEasyApply'
+            return 0  # LinkedInEasyApply
         elif 'external' in value_lower or 'portal' in value_lower:
-            return 'ExternalPortal'
+            return 1  # ExternalPortal
         elif 'internal' in value_lower or 'ats' in value_lower:
-            return 'InternalATS'
+            return 2  # InternalATS
         elif 'form' in value_lower:
-            return 'GenericForm'
+            return 3  # GenericForm
         
         # Default
-        return 'ExternalPortal'
+        return 1  # ExternalPortal
     
-    def _map_contract_type(self, value: Any) -> Optional[str]:
-        """Map contract type to JobTracker enum value."""
+    def _map_contract_type(self, value: Any) -> Optional[int]:
+        """Map contract type to JobTracker enum integer value."""
         if not value:
             return None
         
@@ -264,14 +270,14 @@ class JobUpDataMapper:
         # Fuzzy matching
         value_lower = value_str.lower()
         if 'intern' in value_lower:
-            return 'Internship'
+            return 1  # Internship
         elif 'contract' in value_lower or 'freelance' in value_lower:
-            return 'Contractor'
+            return 2  # Contractor
         elif 'fixed' in value_lower or 'temporary' in value_lower or 'temp' in value_lower:
-            return 'FixedTerm'
+            return 3  # FixedTerm
         
         # Default
-        return 'Permanent'
+        return 0  # Permanent
     
     def _map_workload_fte(self, value: Any) -> Optional[float]:
         """Map workload to FTE decimal value."""
@@ -326,7 +332,7 @@ class JobUpDataMapper:
         return 1.0
     
     def _map_published_date(self, value: Any) -> Optional[str]:
-        """Map published date to ISO format."""
+        """Map published date to ISO format with UTC timezone (Z suffix)."""
         if not value:
             return None
         
@@ -334,14 +340,25 @@ class JobUpDataMapper:
             # Try to parse various date formats
             value_str = value.strip()
             
-            # If already in ISO format, return as-is
-            if re.match(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}', value_str):
+            # If already in ISO format with Z, return as-is
+            if re.match(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$', value_str):
                 return value_str
+            
+            # If ISO format with timezone offset, convert to UTC with Z
+            if re.match(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?[+-]\d{2}:\d{2}$', value_str):
+                try:
+                    # Parse with timezone and convert to UTC
+                    parsed_date = datetime.fromisoformat(value_str)
+                    return parsed_date.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z')
+                except ValueError:
+                    pass
+            
+            # If ISO format without timezone, assume UTC and add Z
+            if re.match(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?$', value_str):
+                return value_str + 'Z' if not value_str.endswith('Z') else value_str
             
             # Try common date formats
             date_formats = [
-                '%Y-%m-%dT%H:%M:%S%z',
-                '%Y-%m-%dT%H:%M:%S',
                 '%Y-%m-%d %H:%M:%S',
                 '%Y-%m-%d',
                 '%d.%m.%Y',
@@ -352,7 +369,8 @@ class JobUpDataMapper:
             for fmt in date_formats:
                 try:
                     parsed_date = datetime.strptime(value_str, fmt)
-                    return parsed_date.isoformat()
+                    # Always return as UTC with Z suffix
+                    return parsed_date.replace(tzinfo=timezone.utc).isoformat().replace('+00:00', 'Z')
                 except ValueError:
                     continue
         

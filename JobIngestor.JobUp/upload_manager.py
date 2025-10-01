@@ -381,6 +381,9 @@ class JobTrackerUploadManager:
         try:
             job_dto = self.mapper.map_job_posting_to_create_dto(scraped_data, company_id)
             
+            # Debug logging
+            self.logger.debug(f"Creating job posting with DTO: {json.dumps(job_dto, indent=2)}")
+            
             # Create job posting
             created_job = self.client.create_job_posting(job_dto)
             job_id = created_job['id']
@@ -419,6 +422,10 @@ class JobTrackerUploadManager:
             
         except JobTrackerAPIException as e:
             self.logger.error(f"Failed to create job posting: {str(e)}")
+            if hasattr(e, 'status_code'):
+                self.logger.error(f"HTTP Status Code: {e.status_code}")
+            if hasattr(e, 'response_data') and e.response_data:
+                self.logger.error(f"Response Data: {json.dumps(e.response_data, indent=2)}")
             return {
                 'success': False,
                 'error': str(e)
