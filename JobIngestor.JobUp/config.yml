@@ -1,0 +1,32 @@
+target_search_urls:
+  - "https://www.jobup.ch/en/jobs/?publication-date=7&region=30&region=33&region=34&region=42&region=52&region=57&term=key%20account"
+
+# JobTracker backend upload configuration
+jobtracker_upload:
+  # Enable/disable upload to JobTracker backend
+  enabled: true
+  
+  # JobTracker API base URL
+  base_url: "http://localhost:5138"
+  
+  # Request timeout in seconds
+  timeout: 30
+  
+  # Upload behavior settings
+  behavior:
+    # Skip jobs that already exist (no updates)
+    skip_existing: false
+    
+    # Update existing jobs with new data
+    update_existing: true
+    
+    # Batch size for uploads (future enhancement)
+    batch_size: 10
+  
+  # Authentication settings (for future use)
+  # auth:
+  #   type: "bearer"  # bearer, api_key, basic
+  #   token: "your_token_here"
+  #   # or for API key auth:
+  #   # api_key: "your_api_key"
+  #   # header_name: "X-API-Key"
