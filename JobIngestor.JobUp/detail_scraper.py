@@ -371,15 +371,30 @@ class JobUpDetailScraper:
         # Look in page source for company-related URLs or IDs
         page_html = str(soup)
         
-        # Pattern for company IDs in URLs or data attributes
+        # First try to extract from JSON data structures (most reliable)
+        import json
         import re
-        patterns = [
+        
+        # Look for JSON with company.id pattern
+        json_patterns = [
+            r'"company"\s*:\s*{[^}]*"id"\s*:\s*"(\d+)"',  # "company":{"id":"12345"}
+            r'"id"\s*:\s*"(\d+)"[^}]*"name"\s*:\s*"[^"]*"[^}]*}',  # JSON with id and name
+            r'\["public[^"]*company",\s*"(\d+)"\]',  # queryKey pattern
+        ]
+        
+        for pattern in json_patterns:
+            matches = re.findall(pattern, page_html, re.IGNORECASE)
+            if matches:
+                return matches[0]
+        
+        # Fallback to URL/attribute patterns
+        url_patterns = [
             r'company[/-](\d+)',           # company/12345 or company-12345
             r'companyId["\']?\s*[:=]\s*["\']?(\d+)',  # companyId: 12345
             r'employer[/-](\d+)',          # employer/12345
         ]
         
-        for pattern in patterns:
+        for pattern in url_patterns:
             matches = re.findall(pattern, page_html, re.IGNORECASE)
             if matches:
                 return matches[0]
@@ -429,10 +444,18 @@ class JobUpDetailScraper:
             items = breadcrumb.get('itemListElement', [])
             if len(items) >= 3:
                 # Usually the last items in breadcrumb are the categories
+                # Exclude the last item if it's likely the job title (contains job posting title words)
                 categories = []
-                for item in items[1:]:  # Skip the first "Jobs" item
+                for i, item in enumerate(items[1:]):  # Skip the first "Jobs" item
                     name = item.get('item', {}).get('name', '')
                     if name and name != 'Job offers':
+                        # Skip the last item if it looks like a specific job title
+                        # (contains words like "Engineer", "Manager", "Developer" without category indicators)
+                        is_last_item = (i == len(items) - 2)  # -2 because we skipped first item
+                        if is_last_item and any(word in name.lower() for word in ['engineer', 'manager', 'developer', 'specialist', 'analyst', 'coordinator']):
+                            # Check if it's really a category (contains ">" or "/") vs a job title
+                            if '>' not in name and '/' not in name:
+                                continue  # Skip this as it's likely a job title
                         categories.append(name.replace('%20', ' '))
                 if categories:
                     return ' > '.join(categories)
