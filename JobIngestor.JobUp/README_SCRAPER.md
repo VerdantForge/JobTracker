@@ -1,11 +1,23 @@
-# JobUp.ch Detail Scraper
+# JobUp.ch Scraper Suite
 
-A Python scraper for extracting structured job posting data from JobUp.ch job detail pages. Supports both HTML file processing and direct URL scraping.
+A Python scraper suite for extracting job postings from JobUp.ch. Includes ID scraping from search pages, detailed job posting extraction, and an orchestrator to coordinate the entire process.
+
+## Components
+
+1. **ID Scraper** (`id_scraper.py`): Extracts job detail URLs from JobUp.ch search result pages
+2. **Detail Scraper** (`detail_scraper.py`): Extracts structured job posting data from job detail pages
+3. **Orchestrator** (`orchestrator.py`): Coordinates both scrapers to perform complete job data extraction
 
 ## Features
 
+- **Complete Workflow**: Search → URLs → Job Details → Organized JSON files
 - **URL Scraping**: Fetch and scrape job postings directly from JobUp.ch URLs
 - **HTML Processing**: Process saved HTML files
+- **Pagination Handling**: Automatically processes all pages of search results
+- **Duplicate Detection**: Removes duplicate job postings across search results
+- **Organized Output**: Creates structured directory layout with logs
+- **Error Handling**: Retry logic and comprehensive error logging
+- **Configurable**: YAML-based configuration for search URLs and parameters
 - Extracts job posting details (title, description, location, etc.)
 - Parses company information 
 - Extracts metadata (source, job ID, category, etc.)
@@ -13,30 +25,130 @@ A Python scraper for extracting structured job posting data from JobUp.ch job de
 - Supports both CLI and programmatic usage
 - Comprehensive test coverage
 
+## Quick Start
+
+1. **Setup Environment:**
+   ```bash
+   # Activate virtual environment
+   .\.venv\Scripts\Activate.ps1
+   
+   # Navigate to scraper directory
+   cd JobIngestor.JobUp
+   
+   # Install dependencies
+   pip install -r requirements.txt
+   ```
+
+2. **Configure Search URLs:**
+   Edit `config.yml` or create your own configuration file:
+   ```yaml
+   target_search_urls:
+     - "https://www.jobup.ch/en/jobs/?publication-date=7&region=30&term=software%20engineer"
+     - "https://www.jobup.ch/en/jobs/?publication-date=7&region=33&term=data%20scientist"
+   ```
+
+3. **Run Complete Scraping:**
+   ```bash
+   # Basic usage (uses config.yml)
+   python orchestrator.py
+   
+   # With custom settings
+   python orchestrator.py --config my_config.yml --delay 2.0 --output my_data
+   ```
+
+4. **Try the Demo:**
+   ```bash
+   python demo.py
+   ```
+
+## Files and Structure
+
+- `orchestrator.py` - Main orchestration script (coordinates ID and detail scrapers)
+- `id_scraper.py` - Extracts job detail URLs from search result pages
+- `detail_scraper.py` - Extracts structured data from individual job pages
+- `config.yml` - Configuration file with search URLs
+- `requirements.txt` - Python dependencies
+- `demo.py` - Demonstration script showing usage examples
+- `test_config.yml` - Small test configuration for demos
+- `README_SCRAPER.md` - This documentation
+
+**Output Structure After Scraping:**
+```
+scraped_data/
+  20241001_143022/          # Run ID (timestamp)
+    urls/                   # Job URLs from each search query
+      urls_search_term_hash.json
+    details/                # Detailed job posting data
+      job_uuid.json
+    logs/                   # Processing logs and metadata
+      orchestrator_timestamp.log
+      summary_timestamp.json
+```
+
 ## Requirements
 
 - Python 3.7+
 - BeautifulSoup4
 - Requests
 - PyYAML (for config)
+- LXML (for HTML parsing)
 - pytest (for testing)
 
-## Installation
-
-The required dependencies are already installed in the virtual environment:
-
-```bash
-# Activate the virtual environment
-# (assuming you're in the JobTracker directory)
-.venv\Scripts\activate
-
-# Navigate to the scraper directory
-cd JobIngestor.JobUp
-```
+See `requirements.txt` for specific versions.
 
 ## Usage
 
-### Command Line Interface
+### Complete Scraping with Orchestrator (Recommended)
+
+The orchestrator runs the complete workflow: search URLs → job URLs → detailed job data
+
+```bash
+# Run complete scraping with default settings
+python orchestrator.py
+
+# Use custom configuration file
+python orchestrator.py --config my_config.yml
+
+# Specify output directory
+python orchestrator.py --output my_scraped_data
+
+# Add delay between requests (be respectful to the server)
+python orchestrator.py --delay 2.0
+
+# Increase retry attempts for failed requests
+python orchestrator.py --retries 5
+
+# Dry run (only scrape URLs, don't fetch job details)
+python orchestrator.py --dry-run
+
+# Get help
+python orchestrator.py --help
+```
+
+**Output Structure:**
+```
+scraped_data/
+  20241001_143022/          # Run ID (timestamp)
+    urls/                   # Job URLs from each search query
+      urls_key_account_regions_30_33_34_42_52_57_abcd1234.json
+    details/                # Detailed job posting data
+      job_e920875c-6eac-48d9-b5f2-2b5403648049.json
+      job_f123456a-7bcd-41e8-c6g3-3c6504759160.json
+    logs/                   # Processing logs and metadata
+      orchestrator_20241001_143022.log
+      summary_20241001_143022.json
+```
+
+### Individual Component Usage
+
+#### ID Scraper (URLs only)
+
+```bash
+# Scrape job URLs from configured search pages
+python id_scraper.py
+```
+
+#### Detail Scraper
 
 ```bash
 # Run with test data
@@ -61,9 +173,21 @@ python detail_scraper.py --help
 ### Programmatic Usage
 
 ```python
+# Complete workflow using orchestrator
+from orchestrator import JobUpOrchestrator
+
+orchestrator = JobUpOrchestrator(config_path="config.yml", output_dir="scraped_data")
+summary = orchestrator.run_complete_scrape(delay_between_requests=1.0, max_retries=3)
+
+# ID scraping only
+from id_scraper import scrape_all_job_detail_urls_from_search_url
+
+search_url = "https://www.jobup.ch/en/jobs/?term=software"
+job_urls = scrape_all_job_detail_urls_from_search_url(search_url)
+
+# Detail scraping only
 from detail_scraper import JobUpDetailScraper
 
-# Initialize scraper
 scraper = JobUpDetailScraper()
 
 # Method 1: Scrape directly from URL
