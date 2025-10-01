@@ -344,7 +344,7 @@ dotnet ef migrations script <FromMigration> <ToMigration> --project JobTracker
 ## Roadmap
 - [ ] Client code generation through [Orval](https://orval.dev/guides/react-query?utm_source=chatgpt.com)
 - [x] Simple frontend based on that client code
-- [ ] Simple Ingestor for the JobUp platform
+- [x] Simple Ingestor for the JobUp platform
 - [X] Persitance through Postgres EF connection
 - [ ] Assigning Applications to users
 - [X] Refactor the frontend to deal with job postings and applications seperatly as was planned in the original specification
