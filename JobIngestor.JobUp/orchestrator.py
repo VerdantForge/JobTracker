@@ -27,6 +27,8 @@ import logging
 # Import our custom modules
 from id_scraper import scrape_all_job_detail_urls_from_search_url, load_config
 from detail_scraper import JobUpDetailScraper
+from jobtracker_client import JobTrackerClient, JobTrackerAPIException
+from upload_manager import JobTrackerUploadManager
 
 
 class JobUpOrchestrator:
@@ -59,6 +61,10 @@ class JobUpOrchestrator:
         
         # Load configuration
         self._load_config()
+        
+        # Initialize upload manager if enabled
+        self.upload_manager = None
+        self._init_upload_manager()
     
     def _setup_logging(self):
         """Setup logging configuration."""
@@ -94,6 +100,36 @@ class JobUpOrchestrator:
         except Exception as e:
             self.logger.error(f"Failed to load configuration: {e}")
             raise
+    
+    def _init_upload_manager(self):
+        """Initialize the upload manager if enabled in configuration."""
+        try:
+            upload_config = self.config.get('jobtracker_upload', {})
+            if not upload_config.get('enabled', False):
+                self.logger.info("JobTracker upload is disabled in configuration")
+                return
+            
+            base_url = upload_config.get('base_url')
+            if not base_url:
+                self.logger.warning("JobTracker upload enabled but no base_url provided")
+                return
+            
+            # Initialize API client
+            timeout = upload_config.get('timeout', 30)
+            client = JobTrackerClient(base_url, timeout=timeout)
+            
+            # Test connection
+            if not client.health_check():
+                self.logger.warning(f"JobTracker API health check failed for {base_url}")
+                return
+            
+            # Initialize upload manager
+            self.upload_manager = JobTrackerUploadManager(client)
+            self.logger.info(f"JobTracker upload manager initialized for {base_url}")
+            
+        except Exception as e:
+            self.logger.error(f"Failed to initialize upload manager: {e}")
+            self.upload_manager = None
     
     def _generate_url_filename(self, search_url: str) -> str:
         """Generate a filename for storing URLs from a search URL."""
@@ -305,7 +341,49 @@ class JobUpOrchestrator:
         self.logger.info(f"Job details scraping completed. Success: {stats['successful']}, Failed: {stats['failed']}")
         return stats
     
-    def generate_summary(self, url_stats: Dict[str, List[str]], detail_stats: Dict[str, Any]):
+    def upload_to_jobtracker(self, skip_existing: bool = False, update_existing: bool = True) -> Dict[str, Any]:
+        """
+        Upload scraped job details to JobTracker backend.
+        
+        Args:
+            skip_existing: If True, skip jobs that already exist (no updates)
+            update_existing: If True, update existing jobs with new data
+            
+        Returns:
+            Dictionary containing upload statistics
+        """
+        if not self.upload_manager:
+            error_msg = "Upload manager not initialized - check configuration"
+            self.logger.error(error_msg)
+            return {"error": error_msg}
+        
+        self.logger.info("Starting upload to JobTracker backend")
+        
+        # Upload all scraped data
+        upload_result = self.upload_manager.upload_scraped_data(
+            self.run_dir, 
+            skip_existing=skip_existing,
+            update_existing=update_existing
+        )
+        
+        # Convert to dictionary for logging and return
+        result_dict = upload_result.to_dict()
+        
+        # Log summary
+        summary = result_dict['summary']
+        self.logger.info(f"JobTracker upload completed:")
+        self.logger.info(f"  Jobs created: {summary['jobs_created']}")
+        self.logger.info(f"  Jobs updated: {summary['jobs_updated']}")
+        self.logger.info(f"  Jobs skipped: {summary['jobs_skipped']}")
+        self.logger.info(f"  Companies created: {summary['companies_created']}")
+        self.logger.info(f"  Companies updated: {summary['companies_updated']}")
+        self.logger.info(f"  Errors: {summary['error_count']}")
+        self.logger.info(f"  Processing time: {summary['processing_time_seconds']:.2f}s")
+        
+        return result_dict
+    
+    def generate_summary(self, url_stats: Dict[str, List[str]], detail_stats: Dict[str, Any], 
+                        upload_stats: Optional[Dict[str, Any]] = None):
         """Generate a summary report of the scraping run."""
         summary = {
             "run_id": self.run_id,
@@ -313,7 +391,8 @@ class JobUpOrchestrator:
             "configuration": {
                 "config_file": self.config_path,
                 "search_urls_count": len(self.config.get('target_search_urls', [])),
-                "search_urls": self.config.get('target_search_urls', [])
+                "search_urls": self.config.get('target_search_urls', []),
+                "upload_enabled": bool(self.upload_manager)
             },
             "url_scraping": {
                 "total_search_urls": len(url_stats),
@@ -328,6 +407,10 @@ class JobUpOrchestrator:
                 "logs_directory": str(self.logs_dir)
             }
         }
+        
+        # Add upload statistics if available
+        if upload_stats:
+            summary["jobtracker_upload"] = upload_stats
         
         # Save summary
         summary_file = self.logs_dir / f"summary_{self.run_id}.json"
@@ -347,19 +430,37 @@ class JobUpOrchestrator:
         print(f"Job details failed: {detail_stats['failed']}")
         if detail_stats.get('duplicate_jobs_removed', 0) > 0:
             print(f"Duplicate jobs removed: {detail_stats['duplicate_jobs_removed']}")
+        
+        # Print upload summary if available
+        if upload_stats and 'summary' in upload_stats:
+            upload_summary = upload_stats['summary']
+            print("\nJOBTRACKER UPLOAD SUMMARY")
+            print("-" * 30)
+            print(f"Jobs created: {upload_summary['jobs_created']}")
+            print(f"Jobs updated: {upload_summary['jobs_updated']}")
+            print(f"Jobs skipped: {upload_summary['jobs_skipped']}")
+            print(f"Companies created: {upload_summary['companies_created']}")
+            print(f"Companies updated: {upload_summary['companies_updated']}")
+            print(f"Upload errors: {upload_summary['error_count']}")
+            print(f"Upload time: {upload_summary['processing_time_seconds']:.2f}s")
+        
         print(f"Output directory: {self.run_dir}")
         print("="*60)
         
         return summary
     
     def run_complete_scrape(self, delay_between_requests: float = 1.0, 
-                           max_retries: int = 3) -> Dict[str, Any]:
+                           max_retries: int = 3, enable_upload: bool = True,
+                           skip_existing_jobs: bool = False, update_existing_jobs: bool = True) -> Dict[str, Any]:
         """
         Run the complete scraping process.
         
         Args:
             delay_between_requests: Delay in seconds between job detail requests
             max_retries: Maximum number of retry attempts for failed requests
+            enable_upload: If True, upload scraped data to JobTracker backend
+            skip_existing_jobs: If True, skip jobs that already exist (no updates)
+            update_existing_jobs: If True, update existing jobs with new data
             
         Returns:
             Dictionary containing the complete summary
@@ -382,14 +483,30 @@ class JobUpOrchestrator:
                 max_retries=max_retries
             )
             
-            # Phase 3: Generate summary
+            # Phase 3: Upload to JobTracker (if enabled and successful scraping)
+            upload_stats = None
+            if enable_upload and detail_stats.get('successful', 0) > 0:
+                try:
+                    upload_stats = self.upload_to_jobtracker(
+                        skip_existing=skip_existing_jobs,
+                        update_existing=update_existing_jobs
+                    )
+                except Exception as e:
+                    self.logger.error(f"Upload phase failed: {e}")
+                    upload_stats = {"error": str(e)}
+            elif enable_upload:
+                self.logger.info("Skipping upload phase - no successful job details scraped")
+            else:
+                self.logger.info("Upload phase disabled")
+            
+            # Phase 4: Generate summary
             end_time = datetime.now()
             duration = end_time - start_time
             
             detail_stats["duration_seconds"] = duration.total_seconds()
             detail_stats["duration_formatted"] = str(duration)
             
-            summary = self.generate_summary(url_stats, detail_stats)
+            summary = self.generate_summary(url_stats, detail_stats, upload_stats)
             
             self.logger.info(f"Complete scraping run finished in {duration}")
             return summary
@@ -414,6 +531,12 @@ def main():
                        help='Maximum retry attempts for failed requests (default: 3)')
     parser.add_argument('--dry-run', action='store_true',
                        help='Only scrape URLs, do not fetch job details')
+    parser.add_argument('--no-upload', action='store_true',
+                       help='Disable upload to JobTracker backend')
+    parser.add_argument('--skip-existing', action='store_true',
+                       help='Skip existing job postings (no updates)')
+    parser.add_argument('--no-update', action='store_true',
+                       help='Do not update existing job postings')
     
     args = parser.parse_args()
     
@@ -439,7 +562,10 @@ def main():
             # Run complete scraping
             summary = orchestrator.run_complete_scrape(
                 delay_between_requests=args.delay,
-                max_retries=args.retries
+                max_retries=args.retries,
+                enable_upload=not args.no_upload,
+                skip_existing_jobs=args.skip_existing,
+                update_existing_jobs=not args.no_update
             )
         
         print("\nScraping completed successfully!")
