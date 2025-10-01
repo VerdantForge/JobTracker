@@ -252,11 +252,11 @@ class JobTrackerUploadManager:
         """
         try:
             company_data = scraped_data.get('company', {})
-            if not company_data.get('name'):
-                return {
-                    'success': False,
-                    'error': 'No company name found in scraped data'
-                }
+            company_name = company_data.get('name', '').strip()
+            
+            # Handle undisclosed companies (empty name)
+            if not company_name:
+                return self._handle_undisclosed_company(scraped_data)
             
             # Check for existing company by external ID
             external_ids = self.mapper.extract_external_ids(scraped_data)
@@ -283,6 +283,81 @@ class JobTrackerUploadManager:
                 
         except Exception as e:
             self.logger.error(f"Error in _ensure_company_exists: {str(e)}")
+            return {
+                'success': False,
+                'error': str(e)
+            }
+    
+    def _handle_undisclosed_company(self, scraped_data: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Handle jobs from undisclosed companies by creating/reusing a placeholder company.
+        
+        Args:
+            scraped_data: Complete scraped data
+            
+        Returns:
+            Dictionary with company handling results
+        """
+        try:
+            # Use a standardized placeholder company for undisclosed companies
+            placeholder_company_name = "Undisclosed Company"
+            placeholder_external_id = {
+                'system': 'jobup.ch',
+                'value': 'undisclosed'
+            }
+            
+            # Check if placeholder company already exists
+            cache_key = f"{placeholder_external_id['system']}:{placeholder_external_id['value']}"
+            if cache_key in self._company_cache:
+                existing_company = self._company_cache[cache_key]
+                return {
+                    'success': True,
+                    'company_id': existing_company['id'],
+                    'created': False,
+                    'updated': False
+                }
+            
+            # Try to find existing placeholder company
+            existing_company = self._find_existing_company(
+                placeholder_external_id['system'], 
+                placeholder_external_id['value']
+            )
+            
+            if existing_company:
+                # Cache the result
+                self._company_cache[cache_key] = existing_company
+                return {
+                    'success': True,
+                    'company_id': existing_company['id'],
+                    'created': False,
+                    'updated': False
+                }
+            
+            # Create new placeholder company
+            placeholder_company_data = {
+                'name': placeholder_company_name,
+                'description': 'Placeholder for job postings from undisclosed companies',
+                'location': None,
+                'employeeCount': None,
+                'externalIds': [placeholder_external_id]
+            }
+            
+            new_company = self.client.create_company(placeholder_company_data)
+            
+            # Cache the new company
+            self._company_cache[cache_key] = new_company
+            
+            self.logger.info(f"Created placeholder company: {placeholder_company_name} (ID: {new_company['id']})")
+            
+            return {
+                'success': True,
+                'company_id': new_company['id'],
+                'created': True,
+                'updated': False
+            }
+            
+        except JobTrackerAPIException as e:
+            self.logger.error(f"Failed to handle undisclosed company: {str(e)}")
             return {
                 'success': False,
                 'error': str(e)

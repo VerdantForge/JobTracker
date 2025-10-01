@@ -104,6 +104,8 @@ class JobUpDetailScraper:
         
         for script in json_ld_scripts:
             try:
+                if script.string is None:
+                    continue
                 data = json.loads(script.string)
                 if isinstance(data, list):
                     for item in data:
@@ -256,6 +258,8 @@ class JobUpDetailScraper:
         
         for script in json_ld_scripts:
             try:
+                if script.string is None:
+                    continue
                 data = json.loads(script.string)
                 if isinstance(data, list):
                     for item in data:
