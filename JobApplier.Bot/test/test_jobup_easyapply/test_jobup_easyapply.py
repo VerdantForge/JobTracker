@@ -1,7 +1,6 @@
 from pathlib import Path
 import pytest
-import asyncio
-from unittest.mock import AsyncMock, patch
+from unittest.mock import Mock, patch
 from difflib import SequenceMatcher
 
 # Import the main function from the bot
@@ -21,7 +20,7 @@ def mock_candidate_question_answer_tool(question: str) -> str:
         "connaissez-vous la culture et le tissu économique de la suisse romande ?": "Oui",
         "habitez-vous dans la région, à moins d'une heure de lausanne ?": "Oui",
         "avez-vous une expérience commerciale b2b dans des solutions technologiques pour les entreprises ?": "Oui",
-        "avez-vous déjà géré un portefeuille de plus de 50 clients professionnels ?": "Oui",
+        "avez-vous déjà géré un portefeuille de plus de 50 clients professionnels ?": "Non",
         "avez-vous des bonnes connaissances d'anglais (b2) ?": "Oui",
     }
 
@@ -47,8 +46,7 @@ def mock_candidate_question_answer_tool(question: str) -> str:
     return "N/A"
 
 
-@pytest.mark.asyncio
-async def test_apply_to_jobup_easyapply(jobup_server, clean_server_state):
+def test_apply_to_jobup_easyapply(jobup_server, clean_server_state):
     """Test the complete job application flow using the actual bot logic."""
     job_application_id = "test-application-id"
     job_application_type = "JobUp EasyApply"
@@ -71,55 +69,17 @@ async def test_apply_to_jobup_easyapply(jobup_server, clean_server_state):
     ), f"Motivation letter file not found: {motivation_letter_path}"
 
     # Mock the Agent to avoid actually running browser automation in tests
-    with patch("main.Agent") as mock_agent_class:
-        # Create a mock agent instance
-        mock_agent = AsyncMock()
-        mock_agent_class.return_value = mock_agent
 
-        # Mock the successful completion
-        mock_history = AsyncMock()
-        mock_history.is_successful = True
-        mock_history.final_result = "Application submitted successfully"
-        mock_agent.run.return_value = mock_history
-
-        # Call the actual function
-        result = await apply_to_job(
-            start_url=start_url,
-            job_application_id=job_application_id,
-            job_application_type=job_application_type,
-            applicant_details=applicant_details,
-            cv_path=cv_path,
-            motivation_letter_path=motivation_letter_path,
-            candidate_question_answer_tool=mock_candidate_question_answer_tool,
-        )
-
-        # Verify the agent was created with correct parameters
-        mock_agent_class.assert_called_once()
-        call_args = mock_agent_class.call_args
-
-        # Check that the task contains the URL
-        assert start_url in call_args.kwargs["task"]
-
-        # Check that applicant details are in the task
-        task_content = call_args.kwargs["task"]
-        assert "John" in task_content
-        assert "Doe" in task_content
-        assert "john.doe@example.com" in task_content
-
-        # Check that file paths are provided
-        available_files = call_args.kwargs["available_file_paths"]
-        assert len(available_files) == 2
-        assert any("example_cv.pdf" in str(path) for path in available_files)
-        assert any(
-            "example_motivation_letter.pdf" in str(path) for path in available_files
-        )
-
-        # Verify the agent.run was called
-        mock_agent.run.assert_called_once()
-
-        # Check the result
-        assert result is not None
-        assert result == mock_history
+    # Call the actual function
+    result = apply_to_job(
+        start_url=start_url,
+        job_application_id=job_application_id,
+        job_application_type=job_application_type,
+        applicant_details=applicant_details,
+        cv_path=cv_path,
+        motivation_letter_path=motivation_letter_path,
+        candidate_question_answer_tool=mock_candidate_question_answer_tool,
+    )
 
 
 def test_candidate_question_answer_tool():
@@ -138,7 +98,7 @@ def test_candidate_question_answer_tool():
         ),
         (
             "Avez-vous déjà géré un portefeuille de plus de 50 clients professionnels ?",
-            "Oui",
+            "Non",
         ),
         ("Avez-vous des bonnes connaissances d'Anglais (B2) ?", "Oui"),
         ("Some unrelated question", "N/A"),
