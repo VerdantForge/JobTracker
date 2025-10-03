@@ -125,9 +125,31 @@ def test_apply_to_jobup_easyapply(jobup_server, clean_server_state):
                 personal_data["motivational_letter"] != ""
             )  # Should have some content
 
-            # Verify survey questions were answered (mapped from our mock_candidate_question_answer_tool)
+            # Verify survey questions were answered correctly according to mock_candidate_question_answer_tool
             survey_questions = submission["data"]["survey_questions"]
-            # The questions should be answered based on the mock_candidate_question_answer_tool logic
+
+            # Expected answers based on our mock_candidate_question_answer_tool:
+            # Question 1: "Connaissez-vous la culture..." -> "Oui" -> should be "true"
+            # Question 2: "Habitez-vous dans la région..." -> "Oui" -> should be "true"
+            # Question 3: "Avez-vous une expérience commerciale..." -> "Oui" -> should be "true"
+            # Question 4: "Avez-vous déjà géré un portefeuille..." -> "Non" -> should be "false"
+            # Question 5: "Avez-vous des bonnes connaissances d'Anglais..." -> "Oui" -> should be "true"
+            expected_answers = {
+                "question_1": "true",  # Culture question -> Oui
+                "question_2": "true",  # Location question -> Oui
+                "question_3": "true",  # Commercial experience -> Oui
+                "question_4": "false",  # Portfolio management -> Non
+                "question_5": "true",  # English knowledge -> Oui
+            }
+
+            # Verify each question was answered correctly
+            for question_key, expected_value in expected_answers.items():
+                actual_value = survey_questions.get(question_key)
+                assert (
+                    actual_value == expected_value
+                ), f"Question {question_key}: expected '{expected_value}' but got '{actual_value}'"
+
+            # Count answered questions
             answered_questions = [
                 q for q in survey_questions.values() if q in ["true", "false"]
             ]
@@ -148,7 +170,24 @@ def test_apply_to_jobup_easyapply(jobup_server, clean_server_state):
             print(
                 f"✅ Personal details: {personal_data['firstname']} {personal_data['lastname']} ({personal_data['email']})"
             )
-            print(f"✅ Survey questions answered: {len(answered_questions)}/5")
+            print(
+                f"✅ Survey questions answered correctly: {len(answered_questions)}/5"
+            )
+            print(
+                f"   - Culture knowledge: {survey_questions.get('question_1', 'N/A')} (expected: true)"
+            )
+            print(
+                f"   - Location proximity: {survey_questions.get('question_2', 'N/A')} (expected: true)"
+            )
+            print(
+                f"   - Commercial experience: {survey_questions.get('question_3', 'N/A')} (expected: true)"
+            )
+            print(
+                f"   - Portfolio management: {survey_questions.get('question_4', 'N/A')} (expected: false)"
+            )
+            print(
+                f"   - English knowledge: {survey_questions.get('question_5', 'N/A')} (expected: true)"
+            )
             print(
                 f"✅ Documents uploaded: {len(documents['cv'])} CV + {len(documents.get('other', []))} other"
             )
