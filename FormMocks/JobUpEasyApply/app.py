@@ -187,4 +187,6 @@ def health_check():
 
 if __name__ == '__main__':
     # Run the development server
-    app.run(host='127.0.0.1', port=5000, debug=True)
+    # Port can be configured via FLASK_RUN_PORT environment variable
+    port = int(os.environ.get('FLASK_RUN_PORT', 5000))
+    app.run(host='127.0.0.1', port=port, debug=True)
