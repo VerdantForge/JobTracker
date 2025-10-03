@@ -21,24 +21,26 @@ This is a minimal Flask web application that mimics the JobUp EasyApply form for
 
 ## Installation
 
-### Option 1: Using pip (Recommended)
+### Using uv (Recommended)
 ```bash
-cd JobApplier.Bot/test/mocks/jobup_easyapply
-pip install -r requirements.txt
+cd FormMocks/JobUpEasyApply
+uv sync
 ```
 
-### Option 2: Using uv (if you have it)
+### Alternative: Using pip (if you don't have uv)
 ```bash
-cd JobApplier.Bot/test/mocks/jobup_easyapply
-uv pip install -r requirements.txt
+cd FormMocks/JobUpEasyApply
+# First install uv (recommended)
+pip install uv
+uv sync
 ```
 
 ## Running the Server
 
 ### Start the server
 ```bash
-cd JobApplier.Bot/test/mocks/jobup_easyapply
-python app.py
+cd FormMocks/JobUpEasyApply
+uv run python app.py
 ```
 
 The server will start at `http://127.0.0.1:5000`
@@ -103,9 +105,10 @@ Open your browser to:
 ## File Structure
 
 ```
-jobup_easyapply/
+JobUpEasyApply/
 ├── app.py                 # Flask application
-├── requirements.txt       # Python dependencies
+├── pyproject.toml         # Python dependencies and project config
+├── uv.lock               # Dependency lock file
 ├── USAGE.md              # This file
 ├── templates/
 │   └── application_form.html  # Form HTML template
@@ -141,13 +144,13 @@ After a bot run, you can verify the submission:
 
 ```bash
 # List all submissions
-ls JobApplier.Bot/test/mocks/jobup_easyapply/submissions/
+ls FormMocks/JobUpEasyApply/submissions/
 
 # View submission data
-cat JobApplier.Bot/test/mocks/jobup_easyapply/submissions/<submission-id>.json
+cat FormMocks/JobUpEasyApply/submissions/<submission-id>.json
 
 # View uploaded files
-ls JobApplier.Bot/test/mocks/jobup_easyapply/uploads/
+ls FormMocks/JobUpEasyApply/uploads/
 ```
 
 Or use the API:
@@ -188,10 +191,10 @@ app.run(host='127.0.0.1', port=5001, debug=True)  # Changed to 5001
 ```
 
 ### Templates not found
-Make sure you're running the server from the `jobup_easyapply` directory:
+Make sure you're running the server from the `JobUpEasyApply` directory:
 ```bash
-cd JobApplier.Bot/test/mocks/jobup_easyapply
-python app.py
+cd FormMocks/JobUpEasyApply
+uv run python app.py
 ```
 
 ### File upload fails

@@ -4,13 +4,13 @@
 
 ### 1. Install dependencies
 ```bash
-cd JobApplier.Bot/test/mocks/jobup_easyapply
-pip install -r requirements.txt
+cd FormMocks/JobUpEasyApply
+uv sync
 ```
 
 ### 2. Start the server
 ```bash
-python app.py
+uv run python app.py
 ```
 
 The server will be available at: **http://127.0.0.1:5000**
@@ -35,7 +35,7 @@ start http://127.0.0.1:5000
 ### Option 2: Automated Testing
 ```bash
 # In a new terminal (with server running)
-python test_mock.py
+uv run python test_mock.py
 ```
 
 ## Key Features for Bot Testing
