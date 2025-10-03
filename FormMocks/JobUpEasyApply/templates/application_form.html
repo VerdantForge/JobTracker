@@ -131,9 +131,9 @@
                                 <div class="step-number">1</div>
                                 <h3>Add CV <span class="required">*</span></h3>
                             </div>
-                            <span class="expand-icon">▼</span>
+                            <span class="expand-icon">▲</span>
                         </div>
-                        <div class="section-content collapsed" id="cv-section-content">
+                        <div class="section-content" id="cv-section-content">
                             <div class="dropzone" id="cv-dropzone" data-cy="dropzone-container">
                                 <input type="file" id="cv" name="cv" accept=".doc,.docx,.pdf,.jpeg,.jpg,.png"
                                     style="display: none;">
@@ -272,6 +272,10 @@
             input.addEventListener('change', function () {
                 const newFiles = Array.from(this.files);
 
+                // Always clear the input value first to avoid issues
+                const inputValue = this.value;
+                this.value = '';
+
                 if (!multiple && filesArray.length > 0) {
                     alert('Only one file allowed. Please remove the existing file first.');
                     return;
@@ -307,7 +311,6 @@
                 }
 
                 updateTotalSize();
-                this.value = '';
             });
 
             fileList.addEventListener('click', function (e) {
@@ -343,8 +346,14 @@
 
             const formData = new FormData(this);
 
+            // Remove any existing cv and other_documents entries from FormData
+            formData.delete('cv');
+            formData.delete('other_documents');
+
             // Add CV files
-            cvFiles.forEach(file => formData.append('cv', file));
+            cvFiles.forEach(file => {
+                formData.append('cv', file);
+            });
 
             // Add other documents
             otherFiles.forEach(file => formData.append('other_documents', file));

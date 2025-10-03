@@ -109,16 +109,19 @@ def submit_application():
     
     # Handle CV upload (required)
     cv_files = request.files.getlist('cv')
-    if not cv_files or not cv_files[0].filename:
+    
+    # Check if we have any valid CV files
+    valid_cv_files = [f for f in cv_files if f.filename and f.filename.strip()]
+    
+    if not valid_cv_files:
         errors.append('CV is required')
     else:
-        for file in cv_files:
-            if file.filename:
-                file_metadata = save_uploaded_file(file, submission_id)
-                if file_metadata:
-                    form_data['documents']['cv'].append(file_metadata)
-                else:
-                    errors.append(f'Invalid file type for CV: {file.filename}')
+        for file in valid_cv_files:
+            file_metadata = save_uploaded_file(file, submission_id)
+            if file_metadata:
+                form_data['documents']['cv'].append(file_metadata)
+            else:
+                errors.append(f'Invalid file type for CV: {file.filename}')
     
     # Handle other documents (optional)
     other_files = request.files.getlist('other_documents')
