@@ -32,14 +32,14 @@ Candidate information to use:
 """,
         llm=ChatOpenAI(model="gpt-5"),
         # browser=Browser(use_cloud=True),  # Uses Browser-Use cloud for the browser
-        available_file_paths=[cv_path.absolute(), motivation_letter_path.absolute()],
+        available_file_paths=[
+            str(cv_path.absolute()),
+            str(motivation_letter_path.absolute()),
+        ],
         llm_timeout=60 * 5,
         step_timeout=60 * 5,
     )
 
-    history = agent.run_sync(
-        llm_timeout=60 * 5,
-        step_timeout=60 * 5,
-    )
+    history = agent.run_sync(max_steps=50)
 
     return history

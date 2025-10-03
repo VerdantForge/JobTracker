@@ -1,5 +1,6 @@
 from pathlib import Path
 import pytest
+import requests
 from unittest.mock import Mock, patch
 from difflib import SequenceMatcher
 
@@ -68,9 +69,7 @@ def test_apply_to_jobup_easyapply(jobup_server, clean_server_state):
         motivation_letter_path.exists()
     ), f"Motivation letter file not found: {motivation_letter_path}"
 
-    # Mock the Agent to avoid actually running browser automation in tests
-
-    # Call the actual function
+    # Call the actual function with real browser automation
     result = apply_to_job(
         start_url=start_url,
         job_application_id=job_application_id,
@@ -80,6 +79,88 @@ def test_apply_to_jobup_easyapply(jobup_server, clean_server_state):
         motivation_letter_path=motivation_letter_path,
         candidate_question_answer_tool=mock_candidate_question_answer_tool,
     )
+
+    assert result.is_successful()
+
+    # Now we need to find the submission ID from the completed submissions
+    # Since we don't have direct access to the submission ID from the automation,
+    # we'll check all submissions and find the most recent one with our test data
+    import os
+    from pathlib import Path as FilePath
+    import json
+
+    # Look for submission files in the mock server's submissions directory
+    mock_server_dir = (
+        FilePath(__file__).parent.parent.parent.parent / "FormMocks" / "JobUpEasyApply"
+    )
+    submissions_dir = mock_server_dir / "submissions"
+
+    if submissions_dir.exists():
+        submission_files = list(submissions_dir.glob("*.json"))
+        if submission_files:
+            # Sort by modification time to get the most recent
+            latest_submission_file = max(
+                submission_files, key=lambda f: f.stat().st_mtime
+            )
+            submission_id = latest_submission_file.stem
+
+            print(f"Found submission ID: {submission_id}")
+
+            # Verify the submitted data through the jobup_server endpoint
+            get_response = requests.get(
+                f"{jobup_server}/api/submissions/{submission_id}"
+            )
+            assert get_response.status_code == 200
+
+            submission = get_response.json()
+            assert submission["success"] is True
+
+            # Verify personal details were submitted correctly
+            personal_data = submission["data"]["personal_data"]
+            assert personal_data["firstname"] == applicant_details["firstname"]
+            assert personal_data["lastname"] == applicant_details["lastname"]
+            assert personal_data["email"] == applicant_details["email"]
+            assert personal_data["phone"] == applicant_details["phone"]
+            assert (
+                personal_data["motivational_letter"] != ""
+            )  # Should have some content
+
+            # Verify survey questions were answered (mapped from our mock_candidate_question_answer_tool)
+            survey_questions = submission["data"]["survey_questions"]
+            # The questions should be answered based on the mock_candidate_question_answer_tool logic
+            answered_questions = [
+                q for q in survey_questions.values() if q in ["true", "false"]
+            ]
+            assert (
+                len(answered_questions) == 5
+            ), f"Expected 5 answered questions, got {len(answered_questions)}"
+
+            # Verify files were uploaded successfully
+            documents = submission["data"]["documents"]
+            assert len(documents["cv"]) >= 1, "CV file should be uploaded"
+
+            # Verify CV file details
+            cv_doc = documents["cv"][0]
+            assert cv_doc["size"] > 0
+            assert cv_doc["content_type"] == "application/pdf"
+
+            print(f"✅ Successfully verified submission {submission_id}")
+            print(
+                f"✅ Personal details: {personal_data['firstname']} {personal_data['lastname']} ({personal_data['email']})"
+            )
+            print(f"✅ Survey questions answered: {len(answered_questions)}/5")
+            print(
+                f"✅ Documents uploaded: {len(documents['cv'])} CV + {len(documents.get('other', []))} other"
+            )
+            print(
+                f"✅ Browser automation completed successfully and submitted real data!"
+            )
+        else:
+            pytest.fail(
+                "No submission files found - automation may not have completed successfully"
+            )
+    else:
+        pytest.fail(f"Submissions directory not found: {submissions_dir}")
 
 
 def test_candidate_question_answer_tool():
