@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Application Form - JobUp EasyApply Mock</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Job Application</h1>
+            <p class="job-info">Technico-commercial B2B (h/f) – Suisse Romande</p>
+            <p class="company-info">mobit ag - Renens</p>
+        </header>
+
+        <main>
+            <form id="applicationForm" enctype="multipart/form-data">
+                <!-- Personal Data Section -->
+                <section class="form-section">
+                    <h2 id="personal-data-title">Personal data</h2>
+
+                    <div class="form-group">
+                        <label for="firstname">First name <span class="required">*</span></label>
+                        <input type="text" id="firstname" name="firstname" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="lastname">Last name <span class="required">*</span></label>
+                        <input type="text" id="lastname" name="lastname" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email <span class="required">*</span></label>
+                        <input type="email" id="email" name="email" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phone">Phone <span class="required">*</span></label>
+                        <input type="tel" id="phone" name="phone" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="motivationalLetter">Motivation letter <span class="required">*</span></label>
+                        <textarea id="motivationalLetter" name="motivationalLetter" rows="8" maxlength="2500"
+                            required></textarea>
+                        <div class="char-counter">
+                            <span id="charCount">0</span> / 2500 characters
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Survey Section -->
+                <section class="form-section">
+                    <h2 id="questionnaire-title">Survey</h2>
+
+                    <div class="form-group">
+                        <p class="question-text">Connaissez-vous la culture et le tissu économique de la Suisse Romande
+                            ? <span class="required">*</span></p>
+                        <div class="segmented-control" role="group" aria-required="true" data-cy="requirement-0">
+                            <button type="button" class="segment-btn" data-value="true"
+                                data-name="requirement_0">Yes</button>
+                            <button type="button" class="segment-btn" data-value="false"
+                                data-name="requirement_0">No</button>
+                        </div>
+                        <input type="hidden" name="requirement_0" id="requirement_0" required>
+                    </div>
+
+                    <div class="form-group">
+                        <p class="question-text">Habitez-vous dans la région, à moins d'une heure de Lausanne ? <span
+                                class="required">*</span></p>
+                        <div class="segmented-control" role="group" aria-required="true" data-cy="requirement-1">
+                            <button type="button" class="segment-btn" data-value="true"
+                                data-name="requirement_1">Yes</button>
+                            <button type="button" class="segment-btn" data-value="false"
+                                data-name="requirement_1">No</button>
+                        </div>
+                        <input type="hidden" name="requirement_1" id="requirement_1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <p class="question-text">Avez-vous une expérience commerciale B2B dans des solutions
+                            technologiques pour les entreprises ? <span class="required">*</span></p>
+                        <div class="segmented-control" role="group" aria-required="true" data-cy="requirement-2">
+                            <button type="button" class="segment-btn" data-value="true"
+                                data-name="requirement_2">Yes</button>
+                            <button type="button" class="segment-btn" data-value="false"
+                                data-name="requirement_2">No</button>
+                        </div>
+                        <input type="hidden" name="requirement_2" id="requirement_2" required>
+                    </div>
+
+                    <div class="form-group">
+                        <p class="question-text">Avez-vous déjà géré un portefeuille de plus de 50 clients
+                            professionnels ? <span class="required">*</span></p>
+                        <div class="segmented-control" role="group" aria-required="true" data-cy="requirement-3">
+                            <button type="button" class="segment-btn" data-value="true"
+                                data-name="requirement_3">Yes</button>
+                            <button type="button" class="segment-btn" data-value="false"
+                                data-name="requirement_3">No</button>
+                        </div>
+                        <input type="hidden" name="requirement_3" id="requirement_3" required>
+                    </div>
+
+                    <div class="form-group">
+                        <p class="question-text">Avez-vous des bonnes connaissances d'Anglais (B2) ? <span
+                                class="required">*</span></p>
+                        <div class="segmented-control" role="group" aria-required="true" data-cy="requirement-4">
+                            <button type="button" class="segment-btn" data-value="true"
+                                data-name="requirement_4">Yes</button>
+                            <button type="button" class="segment-btn" data-value="false"
+                                data-name="requirement_4">No</button>
+                        </div>
+                        <input type="hidden" name="requirement_4" id="requirement_4" required>
+                    </div>
+                </section>
+
+                <!-- Documents Section -->
+                <section class="form-section">
+                    <h2 id="documents-title">Documents</h2>
+                    <p class="file-size-info">Maximum allowed size of all files: <b><span id="currentSize">0 B</span> /
+                            20 MB</b></p>
+
+                    <!-- CV Section (Collapsible) -->
+                    <div class="document-section" data-cy="document-section-cv">
+                        <div class="section-header" role="button" tabindex="0" id="cv-section-header"
+                            data-cy="document-section-head-cv">
+                            <div class="header-content">
+                                <div class="step-number">1</div>
+                                <h3>Add CV <span class="required">*</span></h3>
+                            </div>
+                            <span class="expand-icon">▲</span>
+                        </div>
+                        <div class="section-content" id="cv-section-content">
+                            <div class="dropzone" id="cv-dropzone" data-cy="dropzone-container">
+                                <input type="file" id="cv" name="cv" accept=".doc,.docx,.pdf,.jpeg,.jpg,.png"
+                                    style="display: none;">
+                                <div class="dropzone-content">
+                                    <img src="{{ url_for('static', filename='upload-icon.svg') }}" alt=""
+                                        class="upload-icon">
+                                    <p class="upload-title">Add documents</p>
+                                    <p class="upload-subtitle">Formats: doc, docx, pdf, jpeg, jpg, png</p>
+                                </div>
+                            </div>
+                            <ul class="file-list" id="cv-file-list"></ul>
+                        </div>
+                    </div>
+
+                    <!-- Other Documents Section (Collapsible) -->
+                    <div class="document-section" data-cy="document-section-other">
+                        <div class="section-header" role="button" tabindex="0" id="other-section-header"
+                            data-cy="document-section-head-other">
+                            <div class="header-content">
+                                <div class="step-number">2</div>
+                                <h3>Add other documents</h3>
+                            </div>
+                            <span class="expand-icon">▼</span>
+                        </div>
+                        <div class="section-content collapsed" id="other-section-content">
+                            <p class="section-info">Number of documents allowed: 5</p>
+                            <div class="dropzone" id="other-dropzone" data-cy="dropzone-container">
+                                <input type="file" id="other_documents" name="other_documents"
+                                    accept=".doc,.docx,.pdf,.jpeg,.jpg,.png" multiple style="display: none;">
+                                <div class="dropzone-content">
+                                    <img src="{{ url_for('static', filename='upload-icon.svg') }}" alt=""
+                                        class="upload-icon">
+                                    <p class="upload-title">Add documents</p>
+                                    <p class="upload-subtitle">Formats: doc, docx, pdf, jpeg, jpg, png</p>
+                                </div>
+                            </div>
+                            <ul class="file-list" id="other-file-list"></ul>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Submit Section -->
+                <section class="form-section">
+                    <div class="submit-container">
+                        <button type="submit" class="submit-btn" id="submitBtn">Review and apply</button>
+                    </div>
+                    <div id="errorMessage" class="error-message" style="display: none;"></div>
+                    <div id="successMessage" class="success-message" style="display: none;"></div>
+                </section>
+            </form>
+        </main>
+    </div>
+
+    <script>
+        // Character counter for motivation letter
+        const motivationalLetter = document.getElementById('motivationalLetter');
+        const charCount = document.getElementById('charCount');
+
+        motivationalLetter.addEventListener('input', function () {
+            charCount.textContent = this.value.length;
+        });
+
+        // Segmented control functionality
+        document.querySelectorAll('.segment-btn').forEach(btn => {
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                const parent = this.closest('.segmented-control');
+                const hiddenInput = document.getElementById(this.dataset.name);
+
+                // Remove active class from siblings
+                parent.querySelectorAll('.segment-btn').forEach(b => b.classList.remove('active'));
+
+                // Add active class to clicked button
+                this.classList.add('active');
+
+                // Set hidden input value
+                hiddenInput.value = this.dataset.value;
+            });
+        });
+
+        // Collapsible section functionality
+        function setupCollapsibleSection(headerId, contentId) {
+            const header = document.getElementById(headerId);
+            const content = document.getElementById(contentId);
+            const icon = header.querySelector('.expand-icon');
+
+            header.addEventListener('click', function () {
+                const isCollapsed = content.classList.contains('collapsed');
+
+                if (isCollapsed) {
+                    content.classList.remove('collapsed');
+                    icon.textContent = '▲';
+                } else {
+                    content.classList.add('collapsed');
+                    icon.textContent = '▼';
+                }
+            });
+
+            // Allow keyboard navigation
+            header.addEventListener('keypress', function (e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    this.click();
+                }
+            });
+        }
+
+        setupCollapsibleSection('cv-section-header', 'cv-section-content');
+        setupCollapsibleSection('other-section-header', 'other-section-content');
+
+        // File upload functionality
+        const cvFiles = [];
+        const otherFiles = [];
+        let totalSize = 0;
+        const MAX_SIZE = 20 * 1024 * 1024; // 20MB
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function updateTotalSize() {
+            document.getElementById('currentSize').textContent = formatFileSize(totalSize);
+        }
+
+        function setupFileUpload(dropzoneId, inputId, fileListId, filesArray, multiple = false) {
+            const dropzone = document.getElementById(dropzoneId);
+            const input = document.getElementById(inputId);
+            const fileList = document.getElementById(fileListId);
+
+            dropzone.addEventListener('click', () => input.click());
+
+            input.addEventListener('change', function () {
+                const newFiles = Array.from(this.files);
+
+                // Always clear the input value first to avoid issues
+                const inputValue = this.value;
+                this.value = '';
+
+                if (!multiple && filesArray.length > 0) {
+                    alert('Only one file allowed. Please remove the existing file first.');
+                    return;
+                }
+
+                if (!multiple && newFiles.length > 1) {
+                    alert('Only one file allowed for CV.');
+                    return;
+                }
+
+                if (multiple && filesArray.length + newFiles.length > 5) {
+                    alert('Maximum 5 files allowed for other documents.');
+                    return;
+                }
+
+                for (const file of newFiles) {
+                    if (totalSize + file.size > MAX_SIZE) {
+                        alert('Total file size exceeds 20MB limit.');
+                        return;
+                    }
+
+                    filesArray.push(file);
+                    totalSize += file.size;
+
+                    const li = document.createElement('li');
+                    li.className = 'file-item';
+                    li.innerHTML = `
+                        <span class="file-name">${file.name}</span>
+                        <span class="file-size">${formatFileSize(file.size)}</span>
+                        <button type="button" class="remove-file" data-file-name="${file.name}">×</button>
+                    `;
+                    fileList.appendChild(li);
+                }
+
+                updateTotalSize();
+            });
+
+            fileList.addEventListener('click', function (e) {
+                if (e.target.classList.contains('remove-file')) {
+                    const fileName = e.target.dataset.fileName;
+                    const fileIndex = filesArray.findIndex(f => f.name === fileName);
+
+                    if (fileIndex > -1) {
+                        totalSize -= filesArray[fileIndex].size;
+                        filesArray.splice(fileIndex, 1);
+                        e.target.closest('.file-item').remove();
+                        updateTotalSize();
+                    }
+                }
+            });
+        }
+
+        setupFileUpload('cv-dropzone', 'cv', 'cv-file-list', cvFiles, false);
+        setupFileUpload('other-dropzone', 'other_documents', 'other-file-list', otherFiles, true);
+
+        // Form submission
+        document.getElementById('applicationForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const submitBtn = document.getElementById('submitBtn');
+            const errorMessage = document.getElementById('errorMessage');
+            const successMessage = document.getElementById('successMessage');
+
+            errorMessage.style.display = 'none';
+            successMessage.style.display = 'none';
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+
+            const formData = new FormData(this);
+
+            // Remove any existing cv and other_documents entries from FormData
+            formData.delete('cv');
+            formData.delete('other_documents');
+
+            // Add CV files
+            cvFiles.forEach(file => {
+                formData.append('cv', file);
+            });
+
+            // Add other documents
+            otherFiles.forEach(file => formData.append('other_documents', file));
+
+            try {
+                const response = await fetch('/api/submit', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    successMessage.textContent = `Success! Submission ID: ${result.submission_id}`;
+                    successMessage.style.display = 'block';
+                    this.reset();
+                    cvFiles.length = 0;
+                    otherFiles.length = 0;
+                    totalSize = 0;
+                    document.getElementById('cv-file-list').innerHTML = '';
+                    document.getElementById('other-file-list').innerHTML = '';
+                    updateTotalSize();
+                } else {
+                    errorMessage.textContent = 'Errors: ' + result.errors.join(', ');
+                    errorMessage.style.display = 'block';
+                }
+            } catch (error) {
+                errorMessage.textContent = 'Error submitting form: ' + error.message;
+                errorMessage.style.display = 'block';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Review and apply';
+            }
+        });
+    </script>
+</body>
+
+</html>
