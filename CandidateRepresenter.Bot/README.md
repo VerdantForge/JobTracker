@@ -28,6 +28,6 @@ Later we'll integrate a contact candidate tool so that the AI can include them i
             - Answer
 - [ ] Create a Get QuestionExamples tool \(which for the moment will get all q and a of a single user\)
 - [ ] Create the basic LangGraph agent which includes system prompt \(which will include a yaml representation of the CV\) and the tool use to QuestionExamples
-- [ ] Buile out a simple test case in which we'll challenge it on questions which are
+- [ ] Build out a simple test case in which we'll challenge it on questions which are
     - Exactly the same as those in the example set (simple recall)
     - Slightly different question (reformulation) but should get the same answer
