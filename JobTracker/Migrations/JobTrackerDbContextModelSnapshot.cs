@@ -338,6 +338,33 @@ namespace JobTracker.Migrations
                     b.ToTable("JobPostings", (string)null);
                 });
 
+            modelBuilder.Entity("JobTracker.Domain.Entities.Organization", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("Organizations", (string)null);
+                });
+
             modelBuilder.Entity("JobTracker.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -369,6 +396,35 @@ namespace JobTracker.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Users", (string)null);
+                });
+
+            modelBuilder.Entity("JobTracker.Domain.Entities.UserOrganization", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("JoinedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("UserId", "OrganizationId");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("Role");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserOrganizations", (string)null);
                 });
 
             modelBuilder.Entity("JobTracker.Domain.Entities.Company", b =>
@@ -581,6 +637,25 @@ namespace JobTracker.Migrations
                     b.Navigation("_spokenLanguageRequirements");
                 });
 
+            modelBuilder.Entity("JobTracker.Domain.Entities.UserOrganization", b =>
+                {
+                    b.HasOne("JobTracker.Domain.Entities.Organization", "Organization")
+                        .WithMany("UserOrganizations")
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("JobTracker.Domain.Entities.User", "User")
+                        .WithMany("UserOrganizations")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Organization");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("JobTracker.Domain.Entities.Company", b =>
                 {
                     b.Navigation("JobPostings");
@@ -589,6 +664,16 @@ namespace JobTracker.Migrations
             modelBuilder.Entity("JobTracker.Domain.Entities.InterviewContext", b =>
                 {
                     b.Navigation("Questions");
+                });
+
+            modelBuilder.Entity("JobTracker.Domain.Entities.Organization", b =>
+                {
+                    b.Navigation("UserOrganizations");
+                });
+
+            modelBuilder.Entity("JobTracker.Domain.Entities.User", b =>
+                {
+                    b.Navigation("UserOrganizations");
                 });
 #pragma warning restore 612, 618
         }
