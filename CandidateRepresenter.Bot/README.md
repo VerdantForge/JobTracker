@@ -1,51 +1,272 @@
 # CandidateRepresenter.Bot
+
 ## Objective
+
 ### Current
 A simple agent which has access to various documents about the candidate in order to answer job application questions in the same way that they would.
+
 The main tool that it will exploit is the bank of Interview Questions and Answers that will be provided. Along with an abstract description of their Ambitions and values.
+
 It will also have access to their CV in order to answer more precise profile and experience questions.
 
-A given question would have a different answer depending on context. for this reason questions allways appear with their Job Description and Company Description context. This way questions like "Why would you want to work here?" Can be answered reliably
+A given question would have a different answer depending on context. For this reason, questions always appear with their Job Description and Company Description context. This way questions like "Why would you want to work here?" can be answered reliably.
 
 ### Future
-Later we'll integrate a contact candidate tool so that the AI can include them in the loop to get their own answer and add this to it's databank of questions and answers
+Later we'll integrate a contact candidate tool so that the AI can include them in the loop to get their own answer and add this to its databank of questions and answers.
 
-## Tech
-- LangGraph for the agent orchestration
-    - For the moment a simple InMemory store for the conversations will suffice, we'll include some kind of persistance later and otherwise rely on tracing
-- Laminar for the AI Tracing
-- Postgres to store the Question and Answer knowledge base
+## Tech Stack
+
+- **LangGraph** for the agent orchestration
+  - For the moment, a simple InMemory store for the conversations will suffice
+  - We'll include some kind of persistence later and otherwise rely on tracing
+- **Laminar** for AI Tracing
+- **JobTracker API** for the Question and Answer knowledge base
+- **Python 3.13+** with async/await support
+- **httpx** for HTTP requests
+- **Pydantic** for data validation
+- **PyYAML** for formatting
+
+## Project Structure
+
+```
+CandidateRepresenter.Bot/
+├── src/
+│   ├── clients/
+│   │   └── jobtracker_client.py      # HTTP client for JobTracker API
+│   ├── formatters/
+│   │   └── yaml_formatter.py         # YAML formatting for LLM consumption
+│   ├── tools/
+│   │   └── question_examples_tool.py # Main tool for retrieving Q&A examples
+│   └── config.py                     # Configuration management
+├── tests/
+│   └── test_question_examples_tool.py
+├── example_usage.py                  # Example script
+├── pyproject.toml                    # Dependencies
+└── .env.example                      # Environment variables template
+```
+
+## Setup
+
+### Prerequisites
+
+- Python 3.13 or higher
+- Access to a running JobTracker API instance (default: http://localhost:5000)
+- uv (recommended) or pip for package management
+
+### Installation
+
+1. **Clone the repository** (if not already done)
+
+2. **Install dependencies using uv** (recommended):
+   ```bash
+   cd CandidateRepresenter.Bot
+   uv sync
+   ```
+
+   Or using pip:
+   ```bash
+   pip install -e .
+   ```
+
+3. **Configure environment variables**:
+   ```bash
+   cp .env.example .env
+   # Edit .env with your JobTracker API URL and other settings
+   ```
+
+   Key configuration options:
+   - `JOBTRACKER_API_URL`: URL of your JobTracker API (default: http://localhost:5000)
+   - `JOBTRACKER_API_TIMEOUT`: Request timeout in seconds (default: 30.0)
+   - `JOBTRACKER_API_MAX_RETRIES`: Maximum retries for failed requests (default: 3)
+
+## Usage
+
+### QuestionExamplesTool
+
+The `get_question_examples` tool retrieves interview question examples for a specific job application. It:
+
+1. Fetches the job application to get the organization and applicant user
+2. Retrieves the user's profile information (career ambitions, values, skills, industries)
+3. Gets all human-generated interview Q&As for that organization
+4. Formats everything as YAML for easy LLM consumption
+
+#### Command Line Usage
+
+```bash
+python example_usage.py <job_application_id>
+```
+
+Example:
+```bash
+python example_usage.py 12345678-1234-1234-1234-123456789abc
+```
+
+#### Programmatic Usage
+
+```python
+import asyncio
+from src.tools.question_examples_tool import get_question_examples
+
+async def main():
+    job_application_id = "12345678-1234-1234-1234-123456789abc"
+    yaml_output = await get_question_examples(job_application_id)
+    print(yaml_output)
+
+asyncio.run(main())
+```
+
+### Output Format
+
+The tool returns YAML-formatted data:
+
+```yaml
+user_profile:
+  career_ambitions: |
+    I want to drive business growth for innovative companies...
+  values: |
+    I believe in authenticity and being true to myself...
+  skills_and_strengths: |
+    My core strengths are relationship building...
+  industries_and_roles: |
+    I am drawn to technical sectors with B2B sales cycles...
+
+interview_examples:
+  - company:
+      name: "TechCorp"
+      description: "Leading technology company..."
+    job_posting:
+      title: "Senior Software Engineer"
+      description: "We are looking for an experienced engineer..."
+    questions:
+      - question: "Why do you want to work here?"
+        answer: "Because TechCorp aligns with my values..."
+      - question: "What are your salary expectations?"
+        answer: "Based on my experience, I expect..."
+  
+  - company:
+      name: "InnovateCo"
+      description: "Innovative startup..."
+    job_posting:
+      title: "Business Development Manager"
+      description: "Drive growth in new markets..."
+    questions:
+      - question: "How do you approach market research?"
+        answer: "I start by understanding customer pain points..."
+```
+
+## Development
+
+### Running Tests
+
+```bash
+# Using uv
+uv run pytest
+
+# Or with pytest directly
+pytest
+```
+
+### Code Structure
+
+#### JobTrackerClient (`src/clients/jobtracker_client.py`)
+- Async HTTP client for JobTracker API
+- Pydantic models matching JobTracker DTOs
+- Automatic retry logic with exponential backoff
+- Type-safe API methods
+
+#### YamlFormatter (`src/formatters/yaml_formatter.py`)
+- Converts API responses to YAML format
+- Groups questions by interview context
+- Includes company and job posting information
+- Clean, readable output for LLM consumption
+
+#### QuestionExamplesTool (`src/tools/question_examples_tool.py`)
+- Main entry point for retrieving Q&A examples
+- Orchestrates API calls and formatting
+- Error handling and validation
+
+## Integration with JobTracker
+
+The tool relies on the following JobTracker API endpoints:
+
+1. `GET /api/jobapplications/{id}` - Get job application details
+2. `GET /api/users/{id}` - Get user profile information
+3. `GET /api/interviewquestions/for-organization/{organizationId}?generatedBy=0` - Get human-generated Q&As
+
+### Data Flow
+
+```
+JobApplicationId (input)
+    ↓
+GET /api/jobapplications/{id}
+    ↓ (returns OrganizationId + ApplicantUserId)
+    ↓
+GET /api/users/{ApplicantUserId}
+    ↓ (returns user profile)
+    ↓
+GET /api/interviewquestions/for-organization/{OrganizationId}?generatedBy=0
+    ↓ (returns all human Q&As with context)
+    ↓
+Format as YAML
+    ↓
+Return to caller
+```
 
 ## TODO
+
 - [x] Set up the basic Question and Answer datastore in the JobTracker platform
-    - Data model
-        - Interview Context
-            - Complete Job Description data model from JobTracker
-            - Company Complete Company Description from JobTracker
-            - Interview Type \(simulated or real\)
-        - QuestionsAndAnswers
-            - Context ID
-            - Question
-            - Answer
-- [ ] Create a Get QuestionExamples tool \(which for the moment will get all q and a of a single organization which were provided by a human\)
-- [ ] Create the basic LangGraph agent which includes system prompt \(which will include a yaml representation of the CV\) and the tool use to QuestionExamples. the information on ambitions, values, skills, and industries can be extracted from the user's profile (user who owns the job application) and injected into the template
-    Here's an example for the system prompt:
+  - Data model
+    - Interview Context (Complete Job Description + Company Description + Interview Type)
+    - Questions and Answers (Context ID + Question + Answer)
+- [x] Create a Get QuestionExamples tool (gets all Q&A of a single organization generated by humans)
+- [ ] Create the basic LangGraph agent which includes system prompt and tool use to QuestionExamples
+  - Information on ambitions, values, skills, and industries extracted from user's profile
+  - System prompt injection
+- [ ] Build out a simple test case with questions:
+  - Exactly the same as those in the example set (simple recall)
+  - Slightly different question (reformulation) but should get the same answer
+
+## Error Handling
+
+The tool handles various error conditions:
+
+- **Invalid UUID format**: Raises `ValueError` with clear message
+- **Missing application**: HTTP 404 from JobTracker API
+- **Missing organization/user IDs**: Raises `RuntimeError`
+- **Network failures**: Automatic retry with exponential backoff
+- **API errors**: Propagates with full error context
+
+## Configuration
+
+Configuration is managed through environment variables and the `Settings` class:
+
+```python
+from src.config import settings
+
+# Access configuration
+api_url = settings.jobtracker_api_url
+timeout = settings.jobtracker_api_timeout
 ```
-        Your task is to help me write posts, cover letters, networking messages, and job-site content that authentically represent my goals, values, and professional personality.
 
-        Career Ambitions: I want to drive business growth for innovative companies, help organizations break into new markets and create products people genuinely want. I want to grow as a Business Development Manager who can guide and inspire a small team to success.
+## Future Enhancements
 
-        Values: I believe in authenticity and being true to myself, in empowering autonomy so people can take ownership of their work, in fostering healthy competition in a sportsmanlike way, in respecting different viewpoints while finding common ground, and in meeting people where they are rather than wishing them to be something else.
+1. **LangGraph Agent Integration**
+   - System prompt with user profile injection
+   - Tool binding for QuestionExamplesTool
+   - Conversation memory and state management
 
-        Skills and Strengths: My core strengths are relationship building, cross-cultural communication, deep product understanding, data analysis, adaptability, and a constant thirst for knowledge. I am developing skills in market research, sales strategy, and negotiation.
+2. **Contact Candidate Tool**
+   - Allow AI to request clarification from the user
+   - Add new Q&As to the knowledge base
 
-        Industries and Roles of Interest: I am drawn to technical sectors with B2B sales cycles, especially in private and competitive markets. I seek a fast-paced, innovative, client-focused environment. My preferred role is Business Development Manager (or similar partnerships or growth positions) where I can interact directly with clients, take responsibility for financial modeling of offers, and collaborate with product teams by giving them feedback on how their ideas are perceived in the market.
+3. **CV Access**
+   - Parse and provide CV information to the agent
+   - Answer experience-related questions
 
-        Audience and Style: You are writing for recruiters, hiring managers, and professional peers in technical B2B industries. I want to be perceived as authentic, thoughtful, confident, and ambitious. The style should reflect my natural writing voice — direct, reflective, and genuine — rather than corporate jargon.
+4. **Advanced Filtering**
+   - Filter examples by relevance to current application
+   - Prioritize recent or high-confidence answers
 
-        Constraints: Keep the language simple, clear, and natural. Do not use clichés, buzzwords, or exaggerated claims. Do not use hyphens or the line separation character.
-```
-Tools: you have access to my CV as well as previous interviews I've done for reference
-- [ ] Build out a simple test case in which we'll challenge it on questions which are
-    - Exactly the same as those in the example set (simple recall)
-    - Slightly different question (reformulation) but should get the same answer
+5. **Caching**
+   - Cache frequently accessed Q&As
+   - Reduce API load
