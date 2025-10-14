@@ -28,7 +28,7 @@ Later we'll integrate a contact candidate tool so that the AI can include them i
             - Question
             - Answer
 - [ ] Create a Get QuestionExamples tool \(which for the moment will get all q and a of a single organization which were provided by a human\)
-- [ ] Create the basic LangGraph agent which includes system prompt \(which will include a yaml representation of the CV\) and the tool use to QuestionExamples
+- [ ] Create the basic LangGraph agent which includes system prompt \(which will include a yaml representation of the CV\) and the tool use to QuestionExamples. the information on ambitions, values, skills, and industries can be extracted from the user's profile (user who owns the job application) and injected into the template
     Here's an example for the system prompt:
 ```
         Your task is to help me write posts, cover letters, networking messages, and job-site content that authentically represent my goals, values, and professional personality.

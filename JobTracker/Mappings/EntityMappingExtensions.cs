@@ -14,6 +14,10 @@ public static class EntityMappingExtensions
             user.DisplayName,
             user.Type,
             user.Active,
+            user.ProfileValues,
+            user.ProfileSkillsAndStrengths,
+            user.ProfileIndustriesAndRoles,
+            user.ProfileCareerAmbitions,
             user.CreatedAt,
             user.UpdatedAt,
             user.ArchivedAt
@@ -26,7 +30,11 @@ public static class EntityMappingExtensions
         {
             DisplayName = dto.DisplayName,
             Type = dto.Type,
-            Active = dto.Active
+            Active = dto.Active,
+            ProfileValues = dto.ProfileValues,
+            ProfileSkillsAndStrengths = dto.ProfileSkillsAndStrengths,
+            ProfileIndustriesAndRoles = dto.ProfileIndustriesAndRoles,
+            ProfileCareerAmbitions = dto.ProfileCareerAmbitions
         };
     }
 
