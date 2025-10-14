@@ -125,6 +125,40 @@ Fields: Id, ApplicationId, FromStatus, ToStatus, ChangedAt, ChangedByUserId (nul
 Generic audit events beyond status: Created, Updated, Archived, AttachmentAdded, AssignmentChanged, AIActionPerformed.
 Fields: Id, EntityType, EntityId, EventType, ActorUserId (nullable), OccurredAt, Metadata (JSON), CorrelationId.
 
+#### InterviewContext
+Represents a container for interview questions and answers, providing context about the interview scenario. Used by AI agents (like CandidateRepresenter.Bot) to access a knowledge base of pre-answered questions.
+Fields:
+- Id
+- OrganizationId (FK Organization) - organization-level scoping for shared Q&A banks
+- JobPostingId (nullable FK) - optional link to specific job posting for context
+- CompanyId (nullable FK) - optional link to company for context
+- JobApplicationId (nullable FK) - optional link to actual application (enables tracking bot-generated answers)
+- InterviewType (enum) - Simulated or Real
+- Notes (optional)
+- CreatedAt / UpdatedAt / ArchivedAt
+
+Relationships:
+- Questions (1:M InterviewQuestion)
+- JobPosting (M:1, optional)
+- Company (M:1, optional)
+- JobApplication (M:1, optional)
+
+#### InterviewQuestion
+Individual question-answer pairs within an InterviewContext. Tracks provenance and confidence for AI-generated content.
+Fields:
+- Id
+- InterviewContextId (FK)
+- Question (max 1000 chars)
+- Answer (max 4000 chars)
+- GeneratedBy (enum) - Human or AI
+- ConfidenceScore (nullable decimal 0-1) - for AI-generated answers
+- Notes (optional)
+- CreatedAt / UpdatedAt / ArchivedAt
+
+Methods:
+- IsAIGenerated() - convenience method to check if AI-generated
+- HasHighConfidence() - returns true if confidence score >= 0.8
+
 ### Structured / Value Types
 ExternalId { System, Value }
 LanguageRequirement { LanguageCode (ISO 639‑1), Level (enum LanguageLevel) }
@@ -139,6 +173,7 @@ SalaryRange { Min, Max, Currency, Period }
 - AttachmentType: Resume, CoverLetter, Portfolio, Transcript, Other
 - LanguageLevel: Basic, Conversational, Professional, Native
 - GeneratedBy: Human, AI
+- InterviewType: Simulated, Real
 
 ### Relationships (Cardinality Overview)
 Company (1) ── (M) JobPosting
@@ -151,6 +186,11 @@ Application (1) ── (M) ApplicationStatusEvent
 User (M) ── (M) Organization (via UserOrganization)
 Entity (1) ── (M) EventLog
 Attachment (M) ── (M) (Entities) via AttachmentLink
+InterviewContext (1) ── (M) InterviewQuestion
+InterviewContext (M) ── (1) Organization
+InterviewContext (M) ── (1) JobPosting (optional)
+InterviewContext (M) ── (1) Company (optional)
+InterviewContext (M) ── (1) JobApplication (optional)
 
 ### Lifecycle & Auditing
 All mutable entities include CreatedAt, UpdatedAt, and optional ArchivedAt for soft deletion. State transitions for Applications are immutable via ApplicationStatusEvent. EventLog provides extensible auditing and correlation for multi‑step AI + human workflows. AI provenance captured through GeneratedBy + optional ConfidenceScore + Metadata.

@@ -22,6 +22,7 @@ Later we'll integrate a contact candidate tool so that the AI can include them i
         - Interview Context
             - Complete Job Description data model from JobTracker
             - Company Complete Company Description from JobTracker
+            - Interview Type (simulated or real)
         - QuestionsAndAnswers
             - Context ID
             - Question

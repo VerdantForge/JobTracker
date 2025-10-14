@@ -248,4 +248,68 @@ public static class EntityMappingExtensions
 
         return jobApplication;
     }
+
+    // InterviewContext mappings
+    public static InterviewContextDto ToDto(this InterviewContext context)
+    {
+        return new InterviewContextDto(
+            context.Id,
+            context.OrganizationId,
+            context.JobPostingId,
+            context.CompanyId,
+            context.JobApplicationId,
+            context.InterviewType,
+            context.Notes,
+            context.JobPosting?.ToDto(),
+            context.Company?.ToDto(),
+            context.JobApplication?.ToDto(),
+            context.Questions.Select(q => q.ToDto()).ToList().AsReadOnly(),
+            context.CreatedAt,
+            context.UpdatedAt,
+            context.ArchivedAt
+        );
+    }
+
+    public static InterviewContext ToEntity(this CreateInterviewContextDto dto)
+    {
+        return new InterviewContext
+        {
+            OrganizationId = dto.OrganizationId,
+            JobPostingId = dto.JobPostingId,
+            CompanyId = dto.CompanyId,
+            JobApplicationId = dto.JobApplicationId,
+            InterviewType = dto.InterviewType,
+            Notes = dto.Notes
+        };
+    }
+
+    // InterviewQuestion mappings
+    public static InterviewQuestionDto ToDto(this InterviewQuestion question)
+    {
+        return new InterviewQuestionDto(
+            question.Id,
+            question.InterviewContextId,
+            question.Question,
+            question.Answer,
+            question.GeneratedBy,
+            question.ConfidenceScore,
+            question.Notes,
+            question.CreatedAt,
+            question.UpdatedAt,
+            question.ArchivedAt
+        );
+    }
+
+    public static InterviewQuestion ToEntity(this CreateInterviewQuestionDto dto)
+    {
+        return new InterviewQuestion
+        {
+            InterviewContextId = dto.InterviewContextId,
+            Question = dto.Question,
+            Answer = dto.Answer,
+            GeneratedBy = dto.GeneratedBy,
+            ConfidenceScore = dto.ConfidenceScore,
+            Notes = dto.Notes
+        };
+    }
 }

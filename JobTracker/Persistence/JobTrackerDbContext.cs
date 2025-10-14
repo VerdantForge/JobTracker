@@ -11,6 +11,8 @@ public class JobTrackerDbContext : DbContext
     public DbSet<User> Users => Set<User>();
     public DbSet<JobPosting> JobPostings => Set<JobPosting>();
     public DbSet<JobApplication> JobApplications => Set<JobApplication>();
+    public DbSet<InterviewContext> InterviewContexts => Set<InterviewContext>();
+    public DbSet<InterviewQuestion> InterviewQuestions => Set<InterviewQuestion>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
