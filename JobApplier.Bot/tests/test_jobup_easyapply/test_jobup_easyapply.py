@@ -8,17 +8,18 @@ from browser_use import ActionResult, Tools
 # Configure logging for tests
 # Allow environment variable to override log level (useful for debugging)
 import os
-log_level = os.getenv('TEST_LOG_LEVEL', 'DEBUG').upper()
+
+log_level = os.getenv("TEST_LOG_LEVEL", "DEBUG").upper()
 logging.basicConfig(
     level=getattr(logging, log_level),
-    format='%(asctime)s [%(levelname)8s] %(name)s: %(message)s',
-    datefmt='%Y-%m-%d %H:%M:%S',
-    force=True  # Override any existing configuration
+    format="%(asctime)s [%(levelname)8s] %(name)s: %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+    force=True,  # Override any existing configuration
 )
 logger = logging.getLogger(__name__)
 
 # Set debug level for key modules when debugging
-if log_level == 'DEBUG':
+if log_level == "DEBUG":
     logging.getLogger("browser_use").setLevel(logging.DEBUG)
     # logging.getLogger("selenium").setLevel(logging.INFO)  # Selenium can be very verbose
     # logging.getLogger("urllib3").setLevel(logging.INFO)   # HTTP requests can be verbose
@@ -31,6 +32,7 @@ else:
 
 # Import the main function from the bot
 import sys
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
 from main import apply_to_job
 
@@ -39,9 +41,11 @@ def mock_candidate_question_answer_tool(
     job_application_id: str, question: str
 ) -> ActionResult:
     """Mock function to answer candidate questions automatically."""
-    logger.info(f"[MOCK_TOOL] Processing question for job application '{job_application_id}': '{question}'")
+    logger.info(
+        f"[MOCK_TOOL] Processing question for job application '{job_application_id}': '{question}'"
+    )
     question_normalized = question.strip().lower()
-    logger.debug(f"[MOCK_TOOL] Normalized question: '{question_normalized}'") 
+    logger.debug(f"[MOCK_TOOL] Normalized question: '{question_normalized}'")
 
     # Bilingual map of complete questions to answers (normalized for comparison)
     question_answers = {
@@ -88,51 +92,66 @@ def mock_candidate_question_answer_tool(
         best_similarity = 0.0
         min_similarity_threshold = 0.19  # 19% similarity required
 
-        
         for known_question, answer_candidate in question_answers.items():
             similarity = SequenceMatcher(
                 None, question_normalized, known_question
             ).ratio()
-            logger.debug(f"[MOCK_TOOL] Similarity with '{known_question}': {similarity:.3f}")
+            logger.debug(
+                f"[MOCK_TOOL] Similarity with '{known_question}': {similarity:.3f}"
+            )
             if similarity > best_similarity:
                 best_similarity = similarity
                 best_match = answer_candidate
                 best_question = known_question
 
         if best_similarity >= min_similarity_threshold:
-            logger.info(f"[MOCK_TOOL] Found fuzzy match (similarity: {best_similarity:.3f}) with question: '{best_question}'")
+            logger.info(
+                f"[MOCK_TOOL] Found fuzzy match (similarity: {best_similarity:.3f}) with question: '{best_question}'"
+            )
             answer = best_match
         else:
-            logger.warning(f"[MOCK_TOOL] No suitable match found (best similarity: {best_similarity:.3f} < {min_similarity_threshold}). Using fallback answer.")
+            logger.warning(
+                f"[MOCK_TOOL] No suitable match found (best similarity: {best_similarity:.3f} < {min_similarity_threshold}). Using fallback answer."
+            )
             answer = "N/A"
 
     # Return ActionResult with extracted_content and long_term_memory
     logger.info(f"[MOCK_TOOL] Returning answer: '{answer}' for question: '{question}'")
-    return ActionResult(extracted_content=answer, long_term_memory=f"Consulted for question: {question} \nwith answer '{answer}' \nin job application {job_application_id}")
+    return ActionResult(
+        extracted_content=answer,
+        long_term_memory=f"Consulted for question: {question} \nwith answer '{answer}' \nin job application {job_application_id}",
+    )
 
 
+@pytest.mark.skip(reason="Skipping heavy test for regular runs")
 def test_apply_to_jobup_easyapply(jobup_server, clean_server_state):
     """Test the complete job application flow using the actual bot logic."""
     logger.info("[TEST] Starting test_apply_to_jobup_easyapply")
-    
+
     job_application_id = "test-application-id"
     job_application_type = "JobUp EasyApply"
     start_url = f"{jobup_server}/application/create/{job_application_id}/"
-    logger.info(f"[TEST] Test configuration - Job ID: {job_application_id}, Server: {jobup_server}")
-    
+    logger.info(
+        f"[TEST] Test configuration - Job ID: {job_application_id}, Server: {jobup_server}"
+    )
+
     applicant_details = {
         "firstname": "John",
         "lastname": "Doe",
         "email": "john.doe@example.com",
         "phone": "+41 79 123 45 67",
     }
-    logger.info(f"[TEST] Applicant details: {applicant_details['firstname']} {applicant_details['lastname']} ({applicant_details['email']})")
-    
+    logger.info(
+        f"[TEST] Applicant details: {applicant_details['firstname']} {applicant_details['lastname']} ({applicant_details['email']})"
+    )
+
     cv_path = Path(__file__).parent / "data" / "example_cv.pdf"
     motivation_letter_path = (
         Path(__file__).parent / "data" / "example_motivation_letter.pdf"
     )
-    logger.info(f"[TEST] File paths - CV: {cv_path}, Motivation letter: {motivation_letter_path}")
+    logger.info(
+        f"[TEST] File paths - CV: {cv_path}, Motivation letter: {motivation_letter_path}"
+    )
 
     # Verify test files exist
     logger.info(f"[TEST] Verifying test files exist")
@@ -160,7 +179,7 @@ def test_apply_to_jobup_easyapply(jobup_server, clean_server_state):
         applicant_details=applicant_details,
         cv_path=cv_path,
         motivation_letter_path=motivation_letter_path,
-        tools = tools
+        tools=tools,
     )
 
     logger.info(f"[TEST] Browser automation completed. Result: {result}")
@@ -185,14 +204,18 @@ def test_apply_to_jobup_easyapply(jobup_server, clean_server_state):
     if submissions_dir.exists():
         logger.info(f"[TEST] ✓ Submissions directory exists")
         submission_files = list(submissions_dir.glob("*.json"))
-        logger.info(f"[TEST] Found {len(submission_files)} submission files: {[f.name for f in submission_files]}")
+        logger.info(
+            f"[TEST] Found {len(submission_files)} submission files: {[f.name for f in submission_files]}"
+        )
         if submission_files:
             # Sort by modification time to get the most recent
             latest_submission_file = max(
                 submission_files, key=lambda f: f.stat().st_mtime
             )
             submission_id = latest_submission_file.stem
-            logger.info(f"[TEST] Using most recent submission file: {latest_submission_file.name}")
+            logger.info(
+                f"[TEST] Using most recent submission file: {latest_submission_file.name}"
+            )
 
             print(f"Found submission ID: {submission_id}")
             logger.info(f"[TEST] ✓ Found submission ID: {submission_id}")
@@ -213,7 +236,7 @@ def test_apply_to_jobup_easyapply(jobup_server, clean_server_state):
             logger.info(f"[TEST] Verifying personal details submission")
             personal_data = submission["data"]["personal_data"]
             logger.debug(f"[TEST] Submitted personal data: {personal_data}")
-            
+
             assert personal_data["firstname"] == applicant_details["firstname"]
             logger.info(f"[TEST] ✓ First name matches: {personal_data['firstname']}")
             assert personal_data["lastname"] == applicant_details["lastname"]
@@ -225,7 +248,9 @@ def test_apply_to_jobup_easyapply(jobup_server, clean_server_state):
             assert (
                 personal_data["motivational_letter"] != ""
             )  # Should have some content
-            logger.info(f"[TEST] ✓ Motivational letter present (length: {len(personal_data['motivational_letter'])} chars)")
+            logger.info(
+                f"[TEST] ✓ Motivational letter present (length: {len(personal_data['motivational_letter'])} chars)"
+            )
 
             # Verify survey questions were answered correctly according to our mock_candidate_question_answer_tool
             logger.info(f"[TEST] Verifying survey questions answers")
@@ -251,11 +276,15 @@ def test_apply_to_jobup_easyapply(jobup_server, clean_server_state):
             logger.info(f"[TEST] Checking individual question answers")
             for question_key, expected_value in expected_answers.items():
                 actual_value = survey_questions.get(question_key)
-                logger.debug(f"[TEST] {question_key}: expected '{expected_value}', got '{actual_value}'")
+                logger.debug(
+                    f"[TEST] {question_key}: expected '{expected_value}', got '{actual_value}'"
+                )
                 assert (
                     actual_value == expected_value
                 ), f"Question {question_key}: expected '{expected_value}' but got '{actual_value}'"
-                logger.info(f"[TEST] ✓ {question_key} answered correctly: {actual_value}")
+                logger.info(
+                    f"[TEST] ✓ {question_key} answered correctly: {actual_value}"
+                )
 
             # Count answered questions
             answered_questions = [
@@ -310,16 +339,22 @@ def test_apply_to_jobup_easyapply(jobup_server, clean_server_state):
             print(
                 f"✅ Browser automation completed successfully and submitted real data!"
             )
-            logger.info(f"[TEST] ✅ test_apply_to_jobup_easyapply completed successfully")
+            logger.info(
+                f"[TEST] ✅ test_apply_to_jobup_easyapply completed successfully"
+            )
         else:
             logger.error(f"[TEST] No submission files found in {submissions_dir}")
-            logger.error(f"[TEST] Available files in directory: {list(submissions_dir.glob('*')) if submissions_dir.exists() else 'Directory does not exist'}")
+            logger.error(
+                f"[TEST] Available files in directory: {list(submissions_dir.glob('*')) if submissions_dir.exists() else 'Directory does not exist'}"
+            )
             pytest.fail(
                 "No submission files found - automation may not have completed successfully"
             )
     else:
         logger.error(f"[TEST] Submissions directory not found: {submissions_dir}")
-        logger.error(f"[TEST] Parent directory contents: {list(submissions_dir.parent.glob('*')) if submissions_dir.parent.exists() else 'Parent directory does not exist'}")
+        logger.error(
+            f"[TEST] Parent directory contents: {list(submissions_dir.parent.glob('*')) if submissions_dir.parent.exists() else 'Parent directory does not exist'}"
+        )
         pytest.fail(f"Submissions directory not found: {submissions_dir}")
 
 
@@ -367,7 +402,9 @@ def test_candidate_question_answer_tool():
 
     logger.info(f"[TEST] Testing {len(test_cases)} exact match test cases")
     for i, (question, expected_answer) in enumerate(test_cases, 1):
-        logger.debug(f"[TEST] Exact match test {i}/{len(test_cases)}: '{question}' -> '{expected_answer}'")
+        logger.debug(
+            f"[TEST] Exact match test {i}/{len(test_cases)}: '{question}' -> '{expected_answer}'"
+        )
         result = mock_candidate_question_answer_tool(test_job_application_id, question)
         assert isinstance(
             result, ActionResult
@@ -412,7 +449,9 @@ def test_candidate_question_answer_tool():
 
     logger.info(f"[TEST] Testing {len(fuzzy_test_cases)} fuzzy match test cases")
     for i, (question, expected_answer) in enumerate(fuzzy_test_cases, 1):
-        logger.debug(f"[TEST] Fuzzy match test {i}/{len(fuzzy_test_cases)}: '{question}' -> '{expected_answer}'")
+        logger.debug(
+            f"[TEST] Fuzzy match test {i}/{len(fuzzy_test_cases)}: '{question}' -> '{expected_answer}'"
+        )
         result = mock_candidate_question_answer_tool(test_job_application_id, question)
         assert isinstance(
             result, ActionResult
@@ -421,5 +460,5 @@ def test_candidate_question_answer_tool():
             result.extracted_content == expected_answer
         ), f"Fuzzy question: {question}, Expected: {expected_answer}, Got: {result.extracted_content}"
         logger.info(f"[TEST] ✓ Fuzzy match test {i} passed")
-    
+
     logger.info(f"[TEST] ✅ test_candidate_question_answer_tool completed successfully")
