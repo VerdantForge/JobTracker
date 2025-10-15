@@ -157,15 +157,23 @@ class TestJobApplierIntegration:
         print("and will incur costs. The test may take several minutes.\n")
 
         # Run the application with real AI
-        history = apply_to_job_with_candidate_bot(
-            start_url=start_url,
-            job_application_id=str(application_id),
-            job_application_type="JobUp EasyApply",
-            applicant_details=applicant_details,
-            cv_path=cv_path,
-            motivation_letter_path=motivation_letter_path,
-            candidate_representer_url=candidate_representer_url,
-        )
+        # Since we're in an async context, run the sync function in an executor
+        import concurrent.futures
+
+        loop = asyncio.get_event_loop()
+        with concurrent.futures.ThreadPoolExecutor() as pool:
+            history = await loop.run_in_executor(
+                pool,
+                lambda: apply_to_job_with_candidate_bot(
+                    start_url=start_url,
+                    job_application_id=str(application_id),
+                    job_application_type="JobUp EasyApply",
+                    applicant_details=applicant_details,
+                    cv_path=cv_path,
+                    motivation_letter_path=motivation_letter_path,
+                    candidate_representer_url=candidate_representer_url,
+                ),
+            )
 
         # Verify the agent completed successfully
         assert (
@@ -376,7 +384,9 @@ class TestJobApplierIntegration:
             response = await client.delete(
                 f"{candidate_representer_url}/conversations/{conversation_id}"
             )
-            assert response.status_code == 200
+            assert (
+                response.status_code == 204
+            )  # No Content is the correct status for DELETE
 
             print(f"✓ Conversation deleted successfully")
 
