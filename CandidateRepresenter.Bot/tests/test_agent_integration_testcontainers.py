@@ -22,7 +22,7 @@ async def test_agent_initialization_with_real_api(
     application_id = seeded_application_data["application"]["id"]
 
     # Temporarily override the API URL in config
-    with patch.dict(os.environ, {"JOBTRACKER_API_URL": jobtracker_api_url}):
+    with patch("src.config.settings.jobtracker_api_url", jobtracker_api_url):
         agent = CandidateRepresenterAgent(job_application_id=str(application_id))
 
         # Verify agent was created successfully
@@ -41,7 +41,7 @@ async def test_agent_exact_recall_with_real_data(
     application_id = seeded_application_data["application"]["id"]
 
     # Override the API URL in config
-    with patch.dict(os.environ, {"JOBTRACKER_API_URL": jobtracker_api_url}):
+    with patch("src.config.settings.jobtracker_api_url", jobtracker_api_url):
         agent = CandidateRepresenterAgent(job_application_id=str(application_id))
 
         # Mock the LLM to return a relevant answer
@@ -72,7 +72,7 @@ async def test_agent_reformulated_question_with_real_data(
     """Test that the agent handles reformulated questions with real API context."""
     application_id = seeded_application_data["application"]["id"]
 
-    with patch.dict(os.environ, {"JOBTRACKER_API_URL": jobtracker_api_url}):
+    with patch("src.config.settings.jobtracker_api_url", jobtracker_api_url):
         agent = CandidateRepresenterAgent(job_application_id=str(application_id))
 
         with patch("src.agent.graph.ChatOpenAI") as mock_llm:
@@ -100,7 +100,7 @@ async def test_agent_conversation_memory_with_real_data(
     """Test that the agent maintains conversation memory across questions."""
     application_id = seeded_application_data["application"]["id"]
 
-    with patch.dict(os.environ, {"JOBTRACKER_API_URL": jobtracker_api_url}):
+    with patch("src.config.settings.jobtracker_api_url", jobtracker_api_url):
         agent = CandidateRepresenterAgent(job_application_id=str(application_id))
 
         with patch("src.agent.graph.ChatOpenAI") as mock_llm:
@@ -134,7 +134,7 @@ async def test_tools_access_real_api_data(jobtracker_api_url, seeded_application
     company_name = seeded_application_data["company"]["name"]
     job_title = seeded_application_data["job_posting"]["title"]
 
-    with patch.dict(os.environ, {"JOBTRACKER_API_URL": jobtracker_api_url}):
+    with patch("src.config.settings.jobtracker_api_url", jobtracker_api_url):
         # Import the tools
         from src.tools.application_context_tool import get_application_context
         from src.tools.question_examples_tool import get_question_examples
@@ -206,7 +206,7 @@ async def test_multiple_applications_isolated(
     assert app2["title"] == "Second Application"
 
     # Verify we can create agents for both
-    with patch.dict(os.environ, {"JOBTRACKER_API_URL": jobtracker_api_url}):
+    with patch("src.config.settings.jobtracker_api_url", jobtracker_api_url):
         agent1 = CandidateRepresenterAgent(job_application_id=str(app1["id"]))
         agent2 = CandidateRepresenterAgent(job_application_id=str(app2["id"]))
 
