@@ -10,6 +10,7 @@ from lmnr import Laminar
 from .state import AgentState
 from .prompts import build_system_prompt
 from ..tools.question_examples_tool import get_question_examples
+from ..tools.application_context_tool import get_application_context
 from ..config import settings
 
 
@@ -33,6 +34,9 @@ async def initialize_context(state: AgentState) -> AgentState:
     if state.get("examples_loaded", False):
         return state
 
+    # Fetch current job application context
+    app_context = await get_application_context(state["job_application_id"])
+
     # Fetch Q&A examples and user profile
     examples_yaml = await get_question_examples(state["job_application_id"])
 
@@ -43,13 +47,19 @@ async def initialize_context(state: AgentState) -> AgentState:
     data = yaml.safe_load(examples_yaml)
     user_profile = data.get("user_profile", {})
 
-    # Build system prompt with embedded examples
+    # Build system prompt with current job context and embedded examples
     system_prompt = build_system_prompt(
         career_ambitions=user_profile.get("career_ambitions", ""),
         values=user_profile.get("values", ""),
         skills_and_strengths=user_profile.get("skills_and_strengths", ""),
         industries_and_roles=user_profile.get("industries_and_roles", ""),
         question_examples_yaml=examples_yaml,
+        job_title=app_context.job_title,
+        job_description=app_context.job_description,
+        job_requirements=app_context.job_requirements,
+        company_name=app_context.company_name,
+        company_description=app_context.company_description,
+        company_website=app_context.company_website,
     )
 
     return {
