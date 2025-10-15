@@ -58,6 +58,103 @@ namespace JobTracker.Migrations
                     b.ToTable("Companies", (string)null);
                 });
 
+            modelBuilder.Entity("JobTracker.Domain.Entities.InterviewContext", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("InterviewType")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("JobApplicationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("JobPostingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("InterviewType");
+
+                    b.HasIndex("JobApplicationId");
+
+                    b.HasIndex("JobPostingId");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.ToTable("InterviewContexts", (string)null);
+                });
+
+            modelBuilder.Entity("JobTracker.Domain.Entities.InterviewQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("ConfidenceScore")
+                        .HasPrecision(3, 2)
+                        .HasColumnType("numeric(3,2)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("GeneratedBy")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("InterviewContextId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GeneratedBy");
+
+                    b.HasIndex("InterviewContextId");
+
+                    b.ToTable("InterviewQuestions", (string)null);
+                });
+
             modelBuilder.Entity("JobTracker.Domain.Entities.JobApplication", b =>
                 {
                     b.Property<Guid>("Id")
@@ -241,6 +338,33 @@ namespace JobTracker.Migrations
                     b.ToTable("JobPostings", (string)null);
                 });
 
+            modelBuilder.Entity("JobTracker.Domain.Entities.Organization", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("Organizations", (string)null);
+                });
+
             modelBuilder.Entity("JobTracker.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -263,6 +387,18 @@ namespace JobTracker.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("ProfileCareerAmbitions")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ProfileIndustriesAndRoles")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ProfileSkillsAndStrengths")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ProfileValues")
+                        .HasColumnType("text");
+
                     b.Property<int>("Type")
                         .HasColumnType("integer");
 
@@ -272,6 +408,35 @@ namespace JobTracker.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Users", (string)null);
+                });
+
+            modelBuilder.Entity("JobTracker.Domain.Entities.UserOrganization", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("JoinedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("UserId", "OrganizationId");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("Role");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserOrganizations", (string)null);
                 });
 
             modelBuilder.Entity("JobTracker.Domain.Entities.Company", b =>
@@ -298,6 +463,41 @@ namespace JobTracker.Migrations
                         });
 
                     b.Navigation("_externalIds");
+                });
+
+            modelBuilder.Entity("JobTracker.Domain.Entities.InterviewContext", b =>
+                {
+                    b.HasOne("JobTracker.Domain.Entities.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("JobTracker.Domain.Entities.JobApplication", "JobApplication")
+                        .WithMany()
+                        .HasForeignKey("JobApplicationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("JobTracker.Domain.Entities.JobPosting", "JobPosting")
+                        .WithMany()
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Company");
+
+                    b.Navigation("JobApplication");
+
+                    b.Navigation("JobPosting");
+                });
+
+            modelBuilder.Entity("JobTracker.Domain.Entities.InterviewQuestion", b =>
+                {
+                    b.HasOne("JobTracker.Domain.Entities.InterviewContext", "InterviewContext")
+                        .WithMany("Questions")
+                        .HasForeignKey("InterviewContextId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("InterviewContext");
                 });
 
             modelBuilder.Entity("JobTracker.Domain.Entities.JobApplication", b =>
@@ -449,9 +649,43 @@ namespace JobTracker.Migrations
                     b.Navigation("_spokenLanguageRequirements");
                 });
 
+            modelBuilder.Entity("JobTracker.Domain.Entities.UserOrganization", b =>
+                {
+                    b.HasOne("JobTracker.Domain.Entities.Organization", "Organization")
+                        .WithMany("UserOrganizations")
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("JobTracker.Domain.Entities.User", "User")
+                        .WithMany("UserOrganizations")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Organization");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("JobTracker.Domain.Entities.Company", b =>
                 {
                     b.Navigation("JobPostings");
+                });
+
+            modelBuilder.Entity("JobTracker.Domain.Entities.InterviewContext", b =>
+                {
+                    b.Navigation("Questions");
+                });
+
+            modelBuilder.Entity("JobTracker.Domain.Entities.Organization", b =>
+                {
+                    b.Navigation("UserOrganizations");
+                });
+
+            modelBuilder.Entity("JobTracker.Domain.Entities.User", b =>
+                {
+                    b.Navigation("UserOrganizations");
                 });
 #pragma warning restore 612, 618
         }

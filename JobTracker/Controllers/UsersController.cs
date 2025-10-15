@@ -84,6 +84,26 @@ public class UsersController : ControllerBase
             user.Active = updateUserDto.Active.Value;
         }
 
+        if (updateUserDto.ProfileValues != null)
+        {
+            user.ProfileValues = updateUserDto.ProfileValues;
+        }
+
+        if (updateUserDto.ProfileSkillsAndStrengths != null)
+        {
+            user.ProfileSkillsAndStrengths = updateUserDto.ProfileSkillsAndStrengths;
+        }
+
+        if (updateUserDto.ProfileIndustriesAndRoles != null)
+        {
+            user.ProfileIndustriesAndRoles = updateUserDto.ProfileIndustriesAndRoles;
+        }
+
+        if (updateUserDto.ProfileCareerAmbitions != null)
+        {
+            user.ProfileCareerAmbitions = updateUserDto.ProfileCareerAmbitions;
+        }
+
         user.Touch();
 
         try

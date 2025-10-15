@@ -14,6 +14,10 @@ public static class EntityMappingExtensions
             user.DisplayName,
             user.Type,
             user.Active,
+            user.ProfileValues,
+            user.ProfileSkillsAndStrengths,
+            user.ProfileIndustriesAndRoles,
+            user.ProfileCareerAmbitions,
             user.CreatedAt,
             user.UpdatedAt,
             user.ArchivedAt
@@ -26,7 +30,11 @@ public static class EntityMappingExtensions
         {
             DisplayName = dto.DisplayName,
             Type = dto.Type,
-            Active = dto.Active
+            Active = dto.Active,
+            ProfileValues = dto.ProfileValues,
+            ProfileSkillsAndStrengths = dto.ProfileSkillsAndStrengths,
+            ProfileIndustriesAndRoles = dto.ProfileIndustriesAndRoles,
+            ProfileCareerAmbitions = dto.ProfileCareerAmbitions
         };
     }
 
@@ -247,5 +255,129 @@ public static class EntityMappingExtensions
         }
 
         return jobApplication;
+    }
+
+    // InterviewContext mappings
+    public static InterviewContextDto ToDto(this InterviewContext context)
+    {
+        return new InterviewContextDto(
+            context.Id,
+            context.OrganizationId,
+            context.JobPostingId,
+            context.CompanyId,
+            context.JobApplicationId,
+            context.InterviewType,
+            context.Notes,
+            context.JobPosting?.ToDto(),
+            context.Company?.ToDto(),
+            context.JobApplication?.ToDto(),
+            context.Questions.Select(q => q.ToDto()).ToList().AsReadOnly(),
+            context.CreatedAt,
+            context.UpdatedAt,
+            context.ArchivedAt
+        );
+    }
+
+    public static InterviewContext ToEntity(this CreateInterviewContextDto dto)
+    {
+        return new InterviewContext
+        {
+            OrganizationId = dto.OrganizationId,
+            JobPostingId = dto.JobPostingId,
+            CompanyId = dto.CompanyId,
+            JobApplicationId = dto.JobApplicationId,
+            InterviewType = dto.InterviewType,
+            Notes = dto.Notes
+        };
+    }
+
+    // InterviewQuestion mappings
+    public static InterviewQuestionDto ToDto(this InterviewQuestion question)
+    {
+        return new InterviewQuestionDto(
+            question.Id,
+            question.InterviewContextId,
+            question.Question,
+            question.Answer,
+            question.GeneratedBy,
+            question.ConfidenceScore,
+            question.Notes,
+            question.CreatedAt,
+            question.UpdatedAt,
+            question.ArchivedAt
+        );
+    }
+
+    public static InterviewQuestion ToEntity(this CreateInterviewQuestionDto dto)
+    {
+        return new InterviewQuestion
+        {
+            InterviewContextId = dto.InterviewContextId,
+            Question = dto.Question,
+            Answer = dto.Answer,
+            GeneratedBy = dto.GeneratedBy,
+            ConfidenceScore = dto.ConfidenceScore,
+            Notes = dto.Notes
+        };
+    }
+
+    // Organization mappings
+    public static OrganizationDto ToDto(this Organization organization)
+    {
+        return new OrganizationDto
+        {
+            Id = organization.Id,
+            Name = organization.Name,
+            CreatedAt = organization.CreatedAt,
+            ArchivedAt = organization.ArchivedAt
+        };
+    }
+
+    public static Organization ToEntity(this CreateOrganizationDto dto)
+    {
+        return new Organization
+        {
+            Name = dto.Name
+        };
+    }
+
+    // UserOrganization mappings
+    public static UserOrganizationDto ToDto(this UserOrganization userOrganization)
+    {
+        return new UserOrganizationDto
+        {
+            UserId = userOrganization.UserId,
+            OrganizationId = userOrganization.OrganizationId,
+            Role = userOrganization.Role,
+            JoinedAt = userOrganization.JoinedAt,
+            ArchivedAt = userOrganization.ArchivedAt,
+            IsActive = userOrganization.IsActive
+        };
+    }
+
+    public static UserOrganizationDetailDto ToDetailDto(this UserOrganization userOrganization)
+    {
+        return new UserOrganizationDetailDto
+        {
+            UserId = userOrganization.UserId,
+            UserDisplayName = userOrganization.User?.DisplayName ?? string.Empty,
+            UserType = userOrganization.User?.Type ?? UserType.Human,
+            OrganizationId = userOrganization.OrganizationId,
+            OrganizationName = userOrganization.Organization?.Name ?? string.Empty,
+            Role = userOrganization.Role,
+            JoinedAt = userOrganization.JoinedAt,
+            ArchivedAt = userOrganization.ArchivedAt,
+            IsActive = userOrganization.IsActive
+        };
+    }
+
+    public static UserOrganization ToEntity(this CreateUserOrganizationDto dto)
+    {
+        return new UserOrganization
+        {
+            UserId = dto.UserId,
+            OrganizationId = dto.OrganizationId,
+            Role = dto.Role
+        };
     }
 }
