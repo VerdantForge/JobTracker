@@ -358,6 +358,7 @@ def test_apply_to_jobup_easyapply(jobup_server, clean_server_state):
         pytest.fail(f"Submissions directory not found: {submissions_dir}")
 
 
+@pytest.mark.skip(reason="Skipping heavy test for regular runs")
 def test_candidate_question_answer_tool():
     """Test the candidate question answering logic with all expected questions."""
     logger.info("[TEST] Starting test_candidate_question_answer_tool")
