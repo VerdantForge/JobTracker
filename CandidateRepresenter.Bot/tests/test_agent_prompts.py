@@ -12,10 +12,6 @@ def test_build_system_prompt_includes_all_sections():
     skills = "Relationship building and cross-cultural communication"
     industries = "Technical B2B sectors"
     examples_yaml = """
-user_profile:
-  career_ambitions: Test ambitions
-  values: Test values
-
 interview_examples:
   - company:
       name: TestCorp
@@ -31,6 +27,12 @@ interview_examples:
         skills_and_strengths=skills,
         industries_and_roles=industries,
         question_examples_yaml=examples_yaml,
+        job_title="Senior Software Engineer",
+        job_description="Build amazing products",
+        job_requirements="5+ years experience",
+        company_name="TechCorp",
+        company_description="Leading technology company",
+        company_website="https://techcorp.com",
     )
 
     # Assert
@@ -56,6 +58,12 @@ def test_build_system_prompt_includes_guidance_on_examples():
         skills_and_strengths="test",
         industries_and_roles="test",
         question_examples_yaml=examples_yaml,
+        job_title="Test Job",
+        job_description="Test description",
+        job_requirements="Test requirements",
+        company_name="Test Company",
+        company_description="Test company desc",
+        company_website="https://test.com",
     )
 
     # Assert
@@ -75,6 +83,12 @@ def test_build_system_prompt_enforces_constraints():
         skills_and_strengths="test",
         industries_and_roles="test",
         question_examples_yaml=examples_yaml,
+        job_title="Test Job",
+        job_description="Test description",
+        job_requirements="Test requirements",
+        company_name="Test Company",
+        company_description="Test company desc",
+        company_website="https://test.com",
     )
 
     # Assert
@@ -95,6 +109,12 @@ def test_build_system_prompt_with_empty_fields():
         skills_and_strengths="",
         industries_and_roles="",
         question_examples_yaml=examples_yaml,
+        job_title="Test Job",
+        job_description="Test description",
+        job_requirements="",
+        company_name="Test Company",
+        company_description="",
+        company_website="",
     )
 
     # Assert - Should still have the structure

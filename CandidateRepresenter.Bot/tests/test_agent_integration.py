@@ -20,6 +20,27 @@ from src.clients.jobtracker_client import (
 @pytest.fixture
 def mock_job_application():
     """Mock job application data."""
+    company = CompanyDto(
+        id=UUID("33333333-3333-3333-3333-333333333333"),
+        name="TechCorp",
+        description="Leading technology company in B2B software",
+        website="https://techcorp.com",
+        created_at="2024-01-01T00:00:00Z",
+        updated_at="2024-01-01T00:00:00Z",
+    )
+
+    job_posting = JobPostingDto(
+        id=UUID("22222222-2222-2222-2222-222222222222"),
+        organization_id=UUID("87654321-4321-4321-4321-cba987654321"),
+        company_id=UUID("33333333-3333-3333-3333-333333333333"),
+        title="Business Development Manager",
+        description="Drive growth in new B2B markets",
+        requirements="5+ years experience in B2B sales",
+        company=company,
+        created_at="2024-01-01T00:00:00Z",
+        updated_at="2024-01-01T00:00:00Z",
+    )
+
     return JobApplicationDto(
         id=UUID("12345678-1234-1234-1234-123456789abc"),
         organization_id=UUID("87654321-4321-4321-4321-cba987654321"),
@@ -27,6 +48,7 @@ def mock_job_application():
         job_posting_id=UUID("22222222-2222-2222-2222-222222222222"),
         title="Application for Business Development Manager",
         status=0,  # Draft status
+        job_posting=job_posting,
         created_at="2024-01-01T00:00:00Z",
         updated_at="2024-01-01T00:00:00Z",
     )
@@ -112,15 +134,27 @@ async def test_agent_exact_recall(
 ):
     """Test that the agent recalls exact answers for known questions."""
     # Arrange
-    with patch("src.tools.question_examples_tool.JobTrackerClient") as mock_client:
-        # Setup mock client
-        mock_instance = AsyncMock()
-        mock_instance.get_job_application.return_value = mock_job_application
-        mock_instance.get_user.return_value = mock_user
-        mock_instance.get_interview_contexts.return_value = mock_interview_contexts
-        mock_instance.__aenter__.return_value = mock_instance
-        mock_instance.__aexit__.return_value = None
-        mock_client.return_value = mock_instance
+    with patch(
+        "src.tools.question_examples_tool.JobTrackerClient"
+    ) as mock_questions_client, patch(
+        "src.tools.application_context_tool.JobTrackerClient"
+    ) as mock_app_client:
+        # Setup mock client for question examples
+        mock_questions_instance = AsyncMock()
+        mock_questions_instance.get_job_application.return_value = mock_job_application
+        mock_questions_instance.get_interview_contexts.return_value = (
+            mock_interview_contexts
+        )
+        mock_questions_instance.__aenter__.return_value = mock_questions_instance
+        mock_questions_instance.__aexit__.return_value = None
+        mock_questions_client.return_value = mock_questions_instance
+
+        # Setup mock client for application context
+        mock_app_instance = AsyncMock()
+        mock_app_instance.get_job_application.return_value = mock_job_application
+        mock_app_instance.__aenter__.return_value = mock_app_instance
+        mock_app_instance.__aexit__.return_value = None
+        mock_app_client.return_value = mock_app_instance
 
         # Create agent
         agent = CandidateRepresenterAgent(
@@ -149,15 +183,27 @@ async def test_agent_reformulation(
 ):
     """Test that the agent handles reformulated questions appropriately."""
     # Arrange
-    with patch("src.tools.question_examples_tool.JobTrackerClient") as mock_client:
-        # Setup mock client
-        mock_instance = AsyncMock()
-        mock_instance.get_job_application.return_value = mock_job_application
-        mock_instance.get_user.return_value = mock_user
-        mock_instance.get_interview_contexts.return_value = mock_interview_contexts
-        mock_instance.__aenter__.return_value = mock_instance
-        mock_instance.__aexit__.return_value = None
-        mock_client.return_value = mock_instance
+    with patch(
+        "src.tools.question_examples_tool.JobTrackerClient"
+    ) as mock_questions_client, patch(
+        "src.tools.application_context_tool.JobTrackerClient"
+    ) as mock_app_client:
+        # Setup mock client for question examples
+        mock_questions_instance = AsyncMock()
+        mock_questions_instance.get_job_application.return_value = mock_job_application
+        mock_questions_instance.get_interview_contexts.return_value = (
+            mock_interview_contexts
+        )
+        mock_questions_instance.__aenter__.return_value = mock_questions_instance
+        mock_questions_instance.__aexit__.return_value = None
+        mock_questions_client.return_value = mock_questions_instance
+
+        # Setup mock client for application context
+        mock_app_instance = AsyncMock()
+        mock_app_instance.get_job_application.return_value = mock_job_application
+        mock_app_instance.__aenter__.return_value = mock_app_instance
+        mock_app_instance.__aexit__.return_value = None
+        mock_app_client.return_value = mock_app_instance
 
         # Create agent
         agent = CandidateRepresenterAgent(
@@ -186,15 +232,27 @@ async def test_agent_conversation_memory(
 ):
     """Test that the agent maintains conversation memory across questions."""
     # Arrange
-    with patch("src.tools.question_examples_tool.JobTrackerClient") as mock_client:
-        # Setup mock client
-        mock_instance = AsyncMock()
-        mock_instance.get_job_application.return_value = mock_job_application
-        mock_instance.get_user.return_value = mock_user
-        mock_instance.get_interview_contexts.return_value = mock_interview_contexts
-        mock_instance.__aenter__.return_value = mock_instance
-        mock_instance.__aexit__.return_value = None
-        mock_client.return_value = mock_instance
+    with patch(
+        "src.tools.question_examples_tool.JobTrackerClient"
+    ) as mock_questions_client, patch(
+        "src.tools.application_context_tool.JobTrackerClient"
+    ) as mock_app_client:
+        # Setup mock client for question examples
+        mock_questions_instance = AsyncMock()
+        mock_questions_instance.get_job_application.return_value = mock_job_application
+        mock_questions_instance.get_interview_contexts.return_value = (
+            mock_interview_contexts
+        )
+        mock_questions_instance.__aenter__.return_value = mock_questions_instance
+        mock_questions_instance.__aexit__.return_value = None
+        mock_questions_client.return_value = mock_questions_instance
+
+        # Setup mock client for application context
+        mock_app_instance = AsyncMock()
+        mock_app_instance.get_job_application.return_value = mock_job_application
+        mock_app_instance.__aenter__.return_value = mock_app_instance
+        mock_app_instance.__aexit__.return_value = None
+        mock_app_client.return_value = mock_app_instance
 
         # Create agent
         agent = CandidateRepresenterAgent(
@@ -232,15 +290,27 @@ async def test_agent_initialization_loads_context(
 ):
     """Test that agent initialization properly loads Q&A examples."""
     # Arrange & Act
-    with patch("src.tools.question_examples_tool.JobTrackerClient") as mock_client:
-        # Setup mock client
-        mock_instance = AsyncMock()
-        mock_instance.get_job_application.return_value = mock_job_application
-        mock_instance.get_user.return_value = mock_user
-        mock_instance.get_interview_contexts.return_value = mock_interview_contexts
-        mock_instance.__aenter__.return_value = mock_instance
-        mock_instance.__aexit__.return_value = None
-        mock_client.return_value = mock_instance
+    with patch(
+        "src.tools.question_examples_tool.JobTrackerClient"
+    ) as mock_questions_client, patch(
+        "src.tools.application_context_tool.JobTrackerClient"
+    ) as mock_app_client:
+        # Setup mock client for question examples
+        mock_questions_instance = AsyncMock()
+        mock_questions_instance.get_job_application.return_value = mock_job_application
+        mock_questions_instance.get_interview_contexts.return_value = (
+            mock_interview_contexts
+        )
+        mock_questions_instance.__aenter__.return_value = mock_questions_instance
+        mock_questions_instance.__aexit__.return_value = None
+        mock_questions_client.return_value = mock_questions_instance
+
+        # Setup mock client for application context
+        mock_app_instance = AsyncMock()
+        mock_app_instance.get_job_application.return_value = mock_job_application
+        mock_app_instance.__aenter__.return_value = mock_app_instance
+        mock_app_instance.__aexit__.return_value = None
+        mock_app_client.return_value = mock_app_instance
 
         # Create agent
         agent = CandidateRepresenterAgent(

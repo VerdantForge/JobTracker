@@ -2,34 +2,26 @@
 
 import yaml
 
-from ..clients.jobtracker_client import InterviewContextDto, UserDto
+from ..clients.jobtracker_client import InterviewContextDto
 
 
 class YamlFormatter:
-    """Format interview contexts and user profile as YAML."""
+    """Format interview contexts as YAML."""
 
     @staticmethod
     def format_interview_examples(
-        user: UserDto,
         contexts: list[InterviewContextDto],
     ) -> str:
-        """Format user profile and interview contexts as YAML.
+        """Format interview contexts as YAML.
 
         Args:
-            user: User data with profile information
             contexts: List of interview contexts with questions
 
         Returns:
-            YAML-formatted string with user profile and interview examples
+            YAML-formatted string with interview examples
         """
         # Build the data structure
         data = {
-            "user_profile": {
-                "career_ambitions": user.profile_career_ambitions or "",
-                "values": user.profile_values or "",
-                "skills_and_strengths": user.profile_skills_and_strengths or "",
-                "industries_and_roles": user.profile_industries_and_roles or "",
-            },
             "interview_examples": [],
         }
 

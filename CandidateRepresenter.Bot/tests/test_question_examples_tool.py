@@ -142,7 +142,7 @@ def mock_interview_context_with_questions(mock_job_posting, mock_company):
 
 @pytest.mark.asyncio
 async def test_get_question_examples_success(
-    httpx_mock, mock_application, mock_user, mock_interview_context_with_questions
+    httpx_mock, mock_application, mock_interview_context_with_questions
 ):
     """Test successful retrieval of question examples."""
     app_id = str(mock_application.id)
@@ -152,11 +152,6 @@ async def test_get_question_examples_success(
     httpx_mock.add_response(
         url=f"{base_url}/api/jobapplications/{app_id}",
         json=mock_application.model_dump(by_alias=True, mode="json"),
-    )
-
-    httpx_mock.add_response(
-        url=f"{base_url}/api/users/{mock_user.id}",
-        json=mock_user.model_dump(by_alias=True, mode="json"),
     )
 
     httpx_mock.add_response(
@@ -172,8 +167,6 @@ async def test_get_question_examples_success(
     # Verify the result is valid YAML
     assert result is not None
     assert isinstance(result, str)
-    assert "user_profile:" in result
-    assert "career_ambitions:" in result
     assert "interview_examples:" in result
     assert "TechCorp" in result
     assert "Why do you want to work here?" in result
