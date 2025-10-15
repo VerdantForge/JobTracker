@@ -44,9 +44,9 @@ class CandidateRepresenterAgent:
                 os.environ["LANGCHAIN_TRACING_V2"] = "true"
 
         # Laminar tracing
-        if settings.laminar_api_key:
-            os.environ["LMNR_API_KEY"] = settings.laminar_api_key
-            os.environ["LMNR_PROJECT_NAME"] = settings.laminar_project_name
+        if settings.lmnr_api_key:
+            os.environ["LMNR_API_KEY"] = settings.lmnr_api_key
+            os.environ["LMNR_PROJECT_NAME"] = settings.lmnr_project_name
 
     async def answer_question(self, question: str) -> str:
         """Answer a single question using the agent.

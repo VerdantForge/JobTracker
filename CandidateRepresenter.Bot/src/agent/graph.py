@@ -5,11 +5,17 @@ from typing import Literal
 from langchain_core.messages import SystemMessage, HumanMessage
 from langchain_openai import ChatOpenAI
 from langgraph.graph import StateGraph, END
+from lmnr import Laminar
 
 from .state import AgentState
 from .prompts import build_system_prompt
 from ..tools.question_examples_tool import get_question_examples
 from ..config import settings
+
+
+# Initialize Laminar if API key is present
+if settings.lmnr_api_key:
+    Laminar.initialize(project_api_key=settings.lmnr_api_key)
 
 
 async def initialize_context(state: AgentState) -> AgentState:

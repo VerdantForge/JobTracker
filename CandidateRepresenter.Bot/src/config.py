@@ -20,8 +20,8 @@ class Settings(BaseSettings):
     openai_model: str = "gpt-4o"
 
     # Laminar configuration (cost tracking and logging)
-    laminar_api_key: str | None = None
-    laminar_project_name: str = "candidaterepresenter-bot"
+    lmnr_api_key: str | None = None
+    lmnr_project_name: str = "candidaterepresenter-bot"
 
     # LangSmith configuration (debugging and tracing)
     langchain_api_key: str | None = None
