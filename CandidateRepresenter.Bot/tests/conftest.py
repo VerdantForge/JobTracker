@@ -18,12 +18,46 @@ from testcontainers.postgres import PostgresContainer
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.image import DockerImage
 from testcontainers.core.waiting_utils import wait_for_logs
+from testcontainers.core.network import Network
 
 
 @pytest.fixture(scope="session")
-def postgres_container():
+def docker_network():
+    """
+    Create a shared Docker network for containers to communicate.
+
+    Returns:
+        Network: Docker network instance
+    """
+    from testcontainers.core.docker_client import DockerClient
+    import uuid
+    
+    # Create a network using the Docker client
+    docker_client = DockerClient()
+    network_name = f"testcontainers-test-network-{uuid.uuid4().hex[:8]}"
+    
+    # Create the network
+    docker_network = docker_client.client.networks.create(
+        network_name,
+        driver="bridge"
+    )
+    
+    yield docker_network
+    
+    # Clean up network
+    try:
+        docker_network.remove()
+    except Exception:
+        pass  # Ignore errors during cleanup
+
+
+@pytest.fixture(scope="session")
+def postgres_container(docker_network):
     """
     Start a PostgreSQL container for the test session.
+
+    Args:
+        docker_network: Shared Docker network
 
     Returns:
         PostgresContainer: Running PostgreSQL container
@@ -34,6 +68,10 @@ def postgres_container():
         password="test_password",
         dbname="jobtracker_test",
     )
+
+    # Add container to the shared network with a specific alias
+    container.with_network(docker_network)
+    container.with_network_aliases("postgres")
 
     container.start()
 
@@ -46,22 +84,22 @@ def postgres_container():
 
 
 @pytest.fixture(scope="session")
-def jobtracker_api_container(postgres_container):
+def jobtracker_api_container(docker_network, postgres_container):
     """
     Start a JobTracker API container for the test session.
 
     Args:
+        docker_network: Shared Docker network
         postgres_container: PostgreSQL container fixture
 
     Returns:
         DockerContainer: Running JobTracker API container
     """
-    # Get the PostgreSQL connection string
-    postgres_host = postgres_container.get_container_host_ip()
-    postgres_port = postgres_container.get_exposed_port(5432)
+    # Use the container name 'postgres' for connection string
+    # Containers on the same network can communicate using container names
     connection_string = (
-        f"Host={postgres_host};Port={postgres_port};"
-        f"Database=jobtracker_test;Username=jobtracker_test;Password=test_password"
+        "Host=postgres;Port=5432;"
+        "Database=jobtracker_test;Username=jobtracker_test;Password=test_password"
     )
 
     # Build path to repo root (two levels up from CandidateRepresenter.Bot)
@@ -72,13 +110,17 @@ def jobtracker_api_container(postgres_container):
         pytest.fail(f"JobTracker directory not found at {jobtracker_path}")
 
     # Build the image from Dockerfile (build context is repo root, not JobTracker dir)
+    # Build the image outside the context manager to keep it available
     image = DockerImage(
         path=str(repo_root),
         tag="jobtracker-test:latest",
         dockerfile_path="JobTracker/Dockerfile",
     )
-
-    with image as built_image:
+    
+    # Build the image and get the tag
+    built_image = image.__enter__()
+    
+    try:
         # Create container from the built image
         container = DockerContainer(str(built_image))
         container.with_env("ASPNETCORE_ENVIRONMENT", "Development")
@@ -87,17 +129,26 @@ def jobtracker_api_container(postgres_container):
         container.with_exposed_ports(5000)
         container.with_bind_ports(5000, None)  # Random host port
 
+        # Add container to the shared network with an alias
+        container.with_network(docker_network)
+        container.with_network_aliases("jobtracker-api")
+
         container.start()
 
         # Wait for application to be ready by checking logs
         wait_for_logs(container, "Application started", timeout=60)
 
         # Give it a moment to fully initialize
-        time.sleep(2)
+        # The API auto-migrates the database on startup in Development mode
+        time.sleep(3)
 
         yield container
 
+        # Clean up container
         container.stop()
+    finally:
+        # Clean up image
+        image.__exit__(None, None, None)
 
 
 @pytest.fixture(scope="session")
@@ -200,7 +251,6 @@ async def test_organization(jobtracker_api_url, clean_database):
             "/api/organizations",
             json={
                 "name": "Test Organization",
-                "description": "Organization for testing",
             },
         )
         response.raise_for_status()
