@@ -339,6 +339,194 @@ Test coverage includes:
 - **Conversation Memory**: Agent maintains context across questions
 - **Initialization**: Agent loads context properly
 
+## HTTP Server
+
+The bot includes a FastAPI HTTP server that allows other services to interact with the agent via REST API endpoints.
+
+### Starting the Server
+
+#### Development Mode
+
+```bash
+# Using uvicorn directly
+uvicorn server:app --reload --port 8000
+
+# Or using the server.py entry point
+python server.py
+```
+
+The server will start on `http://localhost:8000` with automatic reload enabled.
+
+#### Production Mode
+
+```bash
+uvicorn server:app --host 0.0.0.0 --port 8000 --workers 4
+```
+
+### API Endpoints
+
+#### Health Check
+```http
+GET /health
+```
+
+Returns the server health status and number of active conversations.
+
+**Response:**
+```json
+{
+  "status": "healthy",
+  "active_conversations": 3
+}
+```
+
+#### Create Conversation
+```http
+POST /conversations
+Content-Type: application/json
+
+{
+  "job_application_id": "12345678-1234-1234-1234-123456789abc"
+}
+```
+
+Creates a new conversation for a specific job application. This initializes an agent instance that will maintain conversation memory.
+
+**Response (201 Created):**
+```json
+{
+  "conversation_id": "job_app_12345678-1234-1234-1234-123456789abc",
+  "job_application_id": "12345678-1234-1234-1234-123456789abc",
+  "message": "Conversation created successfully"
+}
+```
+
+#### Send Message
+```http
+POST /conversations/{conversation_id}/messages
+Content-Type: application/json
+
+{
+  "message": "Why do you want to work here?"
+}
+```
+
+Sends a message to an existing conversation and receives the agent's response.
+
+**Response (200 OK):**
+```json
+{
+  "conversation_id": "job_app_12345678-1234-1234-1234-123456789abc",
+  "question": "Why do you want to work here?",
+  "answer": "I'm excited about this opportunity because it aligns with my career ambitions..."
+}
+```
+
+#### Stream Message
+```http
+POST /conversations/{conversation_id}/messages/stream
+Content-Type: application/json
+
+{
+  "message": "Tell me about yourself"
+}
+```
+
+Sends a message and streams the response token by token for better UX.
+
+**Response (200 OK):**
+- Content-Type: `text/plain`
+- Streamed response chunks
+
+#### Delete Conversation
+```http
+DELETE /conversations/{conversation_id}
+```
+
+Deletes a conversation and frees its resources.
+
+**Response (204 No Content)**
+
+### API Documentation
+
+Once the server is running, you can access:
+- **Swagger UI**: http://localhost:8000/docs
+- **ReDoc**: http://localhost:8000/redoc
+- **OpenAPI Schema**: http://localhost:8000/openapi.json
+
+### Example Usage with curl
+
+```bash
+# Create a conversation
+curl -X POST http://localhost:8000/conversations \
+  -H "Content-Type: application/json" \
+  -d '{"job_application_id": "12345678-1234-1234-1234-123456789abc"}'
+
+# Send a message
+curl -X POST http://localhost:8000/conversations/job_app_12345678-1234-1234-1234-123456789abc/messages \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Why do you want to work here?"}'
+
+# Stream a message
+curl -X POST http://localhost:8000/conversations/job_app_12345678-1234-1234-1234-123456789abc/messages/stream \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Tell me about yourself"}' \
+  --no-buffer
+
+# Delete a conversation
+curl -X DELETE http://localhost:8000/conversations/job_app_12345678-1234-1234-1234-123456789abc
+```
+
+### Example Usage with Python
+
+```python
+import httpx
+import asyncio
+
+async def main():
+    async with httpx.AsyncClient(base_url="http://localhost:8000") as client:
+        # Create conversation
+        response = await client.post(
+            "/conversations",
+            json={"job_application_id": "12345678-1234-1234-1234-123456789abc"}
+        )
+        conversation_id = response.json()["conversation_id"]
+        
+        # Send message
+        response = await client.post(
+            f"/conversations/{conversation_id}/messages",
+            json={"message": "Why do you want to work here?"}
+        )
+        print(response.json()["answer"])
+        
+        # Stream message
+        async with client.stream(
+            "POST",
+            f"/conversations/{conversation_id}/messages/stream",
+            json={"message": "Tell me about yourself"}
+        ) as response:
+            async for chunk in response.aiter_text():
+                print(chunk, end="", flush=True)
+        
+        # Clean up
+        await client.delete(f"/conversations/{conversation_id}")
+
+asyncio.run(main())
+```
+
+### Conversation Management
+
+The server maintains active conversations in memory. Each conversation:
+- Is uniquely identified by `conversation_id` (format: `job_app_{job_application_id}`)
+- Maintains its own agent instance with conversation memory
+- Persists across multiple message exchanges
+- Can be explicitly deleted to free resources
+
+The conversation manager ensures:
+- Idempotent conversation creation (creating the same conversation twice returns the existing one)
+- Thread-safe access to agent instances
+- Proper error handling for missing conversations
+
 ## TODO
 
 - [x] Set up the basic Question and Answer datastore in the JobTracker platform
@@ -352,6 +540,11 @@ Test coverage includes:
 - [x] Build out a simple test case with questions:
   - Exactly the same as those in the example set (simple recall)
   - Slightly different question (reformulation) but should get the same answer
+- [x] Build HTTP server for conversation management
+  - FastAPI server with REST endpoints
+  - Create/continue conversations
+  - Streaming support
+  - Comprehensive tests
 - [ ] Add retrieval-based tool when example set grows large
 - [ ] Implement contact candidate tool for human-in-the-loop
 
