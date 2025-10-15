@@ -15,9 +15,18 @@ class Settings(BaseSettings):
     jobtracker_api_timeout: float = 30.0
     jobtracker_api_max_retries: int = 3
 
-    # OpenAI configuration (for future LangGraph agent)
+    # OpenAI configuration
     openai_api_key: str | None = None
     openai_model: str = "gpt-4o"
+
+    # Laminar configuration (cost tracking and logging)
+    laminar_api_key: str | None = None
+    laminar_project_name: str = "candidaterepresenter-bot"
+
+    # LangSmith configuration (debugging and tracing)
+    langchain_api_key: str | None = None
+    langchain_project: str = "candidaterepresenter-bot"
+    langchain_tracing_v2: bool = False
 
 
 # Global settings instance
