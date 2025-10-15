@@ -48,14 +48,19 @@ async def test_agent_exact_recall_with_real_data(
         # (We still mock the LLM itself to avoid API costs and non-determinism)
         with patch("src.agent.graph.ChatOpenAI") as mock_llm:
             mock_llm_instance = mock_llm.return_value
-            mock_llm_instance.ainvoke.return_value = AIMessage(
-                content=(
-                    "TechCorp's focus on B2B software aligns perfectly with my passion "
-                    "for helping companies break into new markets. Your reputation for "
-                    "innovation and client-focused solutions resonates with my values of "
-                    "authenticity and empowering autonomy."
+            
+            # Create an async function that returns AIMessage
+            async def mock_ainvoke(*args, **kwargs):
+                return AIMessage(
+                    content=(
+                        "TechCorp's focus on B2B software aligns perfectly with my passion "
+                        "for helping companies break into new markets. Your reputation for "
+                        "innovation and client-focused solutions resonates with my values of "
+                        "authenticity and empowering autonomy."
+                    )
                 )
-            )
+            
+            mock_llm_instance.ainvoke = mock_ainvoke
 
             answer = await agent.answer_question("Why do you want to work here?")
 
@@ -77,13 +82,18 @@ async def test_agent_reformulated_question_with_real_data(
 
         with patch("src.agent.graph.ChatOpenAI") as mock_llm:
             mock_llm_instance = mock_llm.return_value
-            mock_llm_instance.ainvoke.return_value = AIMessage(
-                content=(
-                    "I'm drawn to TechCorp because of your innovative approach to B2B "
-                    "software and client-focused culture. This aligns with my values of "
-                    "authenticity and creating genuine solutions."
+            
+            # Create an async function that returns AIMessage
+            async def mock_ainvoke(*args, **kwargs):
+                return AIMessage(
+                    content=(
+                        "I'm drawn to TechCorp because of your innovative approach to B2B "
+                        "software and client-focused culture. This aligns with my values of "
+                        "authenticity and creating genuine solutions."
+                    )
                 )
-            )
+            
+            mock_llm_instance.ainvoke = mock_ainvoke
 
             answer = await agent.answer_question("What attracts you to this company?")
 
@@ -106,17 +116,25 @@ async def test_agent_conversation_memory_with_real_data(
         with patch("src.agent.graph.ChatOpenAI") as mock_llm:
             mock_llm_instance = mock_llm.return_value
 
-            # Mock multiple responses
-            mock_llm_instance.ainvoke.side_effect = [
-                AIMessage(content="I have 5 years of experience in B2B sales."),
-                AIMessage(
+            # Create async functions that return AIMessages
+            async def mock_ainvoke_1(*args, **kwargs):
+                return AIMessage(content="I have 5 years of experience in B2B sales.")
+            
+            async def mock_ainvoke_2(*args, **kwargs):
+                return AIMessage(
                     content="Yes, as mentioned, my 5 years in B2B sales have prepared me well."
-                ),
-            ]
+                )
+            
+            # Set up side_effect with async functions
+            mock_llm_instance.ainvoke = mock_ainvoke_1
 
             answer1 = await agent.answer_question(
                 "How many years of experience do you have?"
             )
+            
+            # Update mock for second question
+            mock_llm_instance.ainvoke = mock_ainvoke_2
+            
             answer2 = await agent.answer_question(
                 "Does your experience prepare you for this role?"
             )
@@ -142,13 +160,10 @@ async def test_tools_access_real_api_data(jobtracker_api_url, seeded_application
         # Test application context tool
         context_result = await get_application_context(str(application_id))
 
-        # Verify we got real data
-        assert company_name in context_result
-        assert job_title in context_result
-        assert (
-            "Business Development Manager" in context_result
-            or "TechCorp" in context_result
-        )
+        # Verify we got real data (context_result is an ApplicationContext object)
+        assert context_result.company_name == company_name
+        assert context_result.job_title == job_title
+        assert context_result.company_description or context_result.job_description
 
         # Test question examples tool
         examples_result = await get_question_examples(str(application_id))
@@ -168,20 +183,48 @@ async def test_multiple_applications_isolated(
     test_organization,
     test_user,
     test_company,
-    test_job_posting,
     clean_database,
 ):
     """Test that multiple applications are properly isolated."""
     import httpx
 
-    # Create two different applications
+    # Create two different job postings first to avoid constraint violations
     async with httpx.AsyncClient(base_url=jobtracker_api_url, timeout=10.0) as client:
+        # Create first job posting
+        job1_response = await client.post(
+            "/api/jobpostings",
+            json={
+                "organizationId": test_organization["id"],
+                "companyId": test_company["id"],
+                "title": "Business Development Manager",
+                "description": "Drive B2B sales",
+                "requirements": "5+ years experience",
+                "status": 0,
+            },
+        )
+        job1 = job1_response.json()
+
+        # Create second job posting
+        job2_response = await client.post(
+            "/api/jobpostings",
+            json={
+                "organizationId": test_organization["id"],
+                "companyId": test_company["id"],
+                "title": "Senior Account Executive",
+                "description": "Enterprise sales role",
+                "requirements": "7+ years experience",
+                "status": 0,
+            },
+        )
+        job2 = job2_response.json()
+
+        # Create two different applications
         app1_response = await client.post(
             "/api/jobapplications",
             json={
                 "organizationId": test_organization["id"],
                 "applicantUserId": test_user["id"],
-                "jobPostingId": test_job_posting["id"],
+                "jobPostingId": job1["id"],
                 "title": "First Application",
                 "status": 0,
             },
@@ -193,7 +236,7 @@ async def test_multiple_applications_isolated(
             json={
                 "organizationId": test_organization["id"],
                 "applicantUserId": test_user["id"],
-                "jobPostingId": test_job_posting["id"],
+                "jobPostingId": job2["id"],
                 "title": "Second Application",
                 "status": 0,
             },
