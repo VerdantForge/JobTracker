@@ -4,6 +4,10 @@ import pytest
 from unittest.mock import AsyncMock, patch
 from uuid import UUID
 
+
+# Mark all tests in this file as unit tests (using mocks, not containers)
+pytestmark = pytest.mark.unit
+
 from langchain_core.messages import AIMessage
 
 from src.agent.runner import CandidateRepresenterAgent

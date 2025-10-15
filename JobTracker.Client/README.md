@@ -24,6 +24,26 @@ Install the dependencies:
 npm install
 ```
 
+### Environment Configuration
+
+Copy the example environment file and configure it for your setup:
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` to configure the API URL:
+
+```env
+# For local development (API running on localhost)
+VITE_API_URL=http://localhost:5138/api
+
+# For Docker development (API running in docker-compose)
+# VITE_API_URL=http://jobtracker-api:5000/api
+```
+
+**Note:** The `VITE_API_URL` environment variable is required for the client to connect to the backend API.
+
 ### Development
 
 Start the development server with HMR:

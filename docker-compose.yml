@@ -1,6 +1,7 @@
 version: '3.8'
 
 services:
+  # PostgreSQL Database
   postgres:
     image: postgres:17.6
     container_name: jobtracker-postgres
@@ -18,7 +19,10 @@ services:
       timeout: 10s
       retries: 3
       start_period: 30s
+    networks:
+      - jobtracker-network
 
+  # PostgreSQL Web UI (optional)
   pgweb:
     image: sosedoff/pgweb
     container_name: jobtracker-pgweb
@@ -29,6 +33,130 @@ services:
     command: [ "--bind=0.0.0.0", "--listen=8081" ]
     ports:
       - "8081:8081"
+    networks:
+      - jobtracker-network
+
+  # JobTracker API (.NET)
+  jobtracker-api:
+    build:
+      context: .
+      dockerfile: JobTracker/Dockerfile
+    container_name: jobtracker-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:5000
+      - ConnectionStrings__DefaultConnection=Host=postgres;Database=jobtracker;Username=jobtracker;Password=jobtracker_dev_password
+    ports:
+      - "5000:5000"
+    networks:
+      - jobtracker-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:5000/swagger/index.html" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # JobTracker Client (React)
+  jobtracker-client:
+    build:
+      context: ./JobTracker.Client
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_URL=http://localhost:5000/api
+        - VITE_CANDIDATE_BOT_URL=http://localhost:8001
+        - VITE_APPLIER_BOT_URL=http://localhost:8002
+        - VITE_FORMMOCK_URL=http://localhost:8003
+    container_name: jobtracker-client
+    depends_on:
+      - jobtracker-api
+    ports:
+      - "3000:3000"
+    networks:
+      - jobtracker-network
+
+  # CandidateRepresenter Bot (Python FastAPI)
+  candidate-bot:
+    build:
+      context: ./CandidateRepresenter.Bot
+      dockerfile: Dockerfile
+    container_name: candidate-bot
+    depends_on:
+      - jobtracker-api
+    env_file:
+      - ./CandidateRepresenter.Bot/.env
+    environment:
+      - JOBTRACKER_API_URL=http://jobtracker-api:5000
+    ports:
+      - "8001:8001"
+    networks:
+      - jobtracker-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8001/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # JobApplier Bot (Python with Browser Automation)
+  applier-bot:
+    build:
+      context: ./JobApplier.Bot
+      dockerfile: Dockerfile
+    container_name: applier-bot
+    depends_on:
+      - jobtracker-api
+    env_file:
+      - ./JobApplier.Bot/.env
+    environment:
+      - JOBTRACKER_API_URL=http://jobtracker-api:5000
+    ports:
+      - "8002:8002"
+    networks:
+      - jobtracker-network
+    # Browser automation may need additional capabilities
+    shm_size: '2gb'
+
+  # JobIngestor (Python Scraper)
+  job-ingestor:
+    build:
+      context: ./JobIngestor.JobUp
+      dockerfile: Dockerfile
+    container_name: job-ingestor
+    depends_on:
+      - jobtracker-api
+    environment:
+      - JOBTRACKER_API_URL=http://jobtracker-api:5000
+    networks:
+      - jobtracker-network
+    # Run as on-demand service, can be started manually
+    profiles:
+      - tools
+
+  # FormMocks (Python Flask)
+  formmock:
+    build:
+      context: ./FormMocks/JobUpEasyApply
+      dockerfile: Dockerfile
+    container_name: formmock
+    ports:
+      - "8003:8003"
+    networks:
+      - jobtracker-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8003/api/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
 
 volumes:
   postgres_data:
+
+
+networks:
+  jobtracker-network:
+    driver: bridge
