@@ -342,7 +342,7 @@ class TestJobApplierIntegration:
                 f"{candidate_representer_url}/conversations",
                 json={"job_application_id": str(application_id)},
             )
-            assert response.status_code == 200
+            assert response.status_code == 201  # Created
             data = response.json()
             conversation_id = data["conversation_id"]
 
@@ -401,8 +401,8 @@ class TestJobApplierIntegration:
             assert response.status_code == 200
 
             context = response.json()
-            assert "interviewQuestions" in context
-            questions = context["interviewQuestions"]
+            assert "questions" in context
+            questions = context["questions"]
 
             print(f"\n✓ Interview context accessible")
             print(f"✓ Found {len(questions)} interview questions:")

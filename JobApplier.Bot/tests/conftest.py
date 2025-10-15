@@ -622,11 +622,17 @@ async def seeded_application_data(
     Returns:
         dict: Dictionary with all seeded entities
     """
+    # Transform the interview context to use the expected field name
+    interview_context = test_interview_context_with_questions.copy()
+    # The API returns 'questions' but we'll keep a copy as 'interviewQuestions' for backward compatibility
+    if "questions" in interview_context:
+        interview_context["interviewQuestions"] = interview_context["questions"]
+
     return {
         "organization": test_organization,
         "user": test_user,
         "company": test_company,
         "job_posting": test_job_posting,
         "application": test_application,
-        "interview_context": test_interview_context_with_questions,
+        "interview_context": interview_context,
     }

@@ -106,12 +106,29 @@ def apply_to_job_with_candidate_bot(
         ... )
     """
     # Create the tool and cleanup function
-    tool_func, cleanup_func = asyncio.run(
-        create_candidate_question_answer_tool(
-            job_application_id=job_application_id,
-            candidate_representer_url=candidate_representer_url,
+    # Handle both sync and async contexts
+    try:
+        loop = asyncio.get_running_loop()
+        # If we're in an async context, create a task in a separate thread
+        import concurrent.futures
+
+        with concurrent.futures.ThreadPoolExecutor() as pool:
+            tool_func, cleanup_func = pool.submit(
+                lambda: asyncio.run(
+                    create_candidate_question_answer_tool(
+                        job_application_id=job_application_id,
+                        candidate_representer_url=candidate_representer_url,
+                    )
+                )
+            ).result()
+    except RuntimeError:
+        # No running event loop, use asyncio.run() directly
+        tool_func, cleanup_func = asyncio.run(
+            create_candidate_question_answer_tool(
+                job_application_id=job_application_id,
+                candidate_representer_url=candidate_representer_url,
+            )
         )
-    )
 
     # Register with browser-use
     tools = Tools()
