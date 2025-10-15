@@ -138,7 +138,7 @@ class TestCandidateRepresenterIntegration:
 class TestFullIntegration:
     """Full integration test with both servers and real data."""
 
-    CANDIDATE_REPRESENTER_URL = "http://localhost:8000"
+    CANDIDATE_REPRESENTER_URL = "http://localhost:8001"
     JOBTRACKER_API_URL = "http://localhost:5000"
 
     @pytest.mark.asyncio
