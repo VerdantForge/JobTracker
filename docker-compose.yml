@@ -65,14 +65,14 @@ services:
     build:
       context: ./JobTracker.Client
       dockerfile: Dockerfile
+      args:
+        - VITE_API_URL=http://localhost:5000/api
+        - VITE_CANDIDATE_BOT_URL=http://localhost:8001
+        - VITE_APPLIER_BOT_URL=http://localhost:8002
+        - VITE_FORMMOCK_URL=http://localhost:8003
     container_name: jobtracker-client
     depends_on:
       - jobtracker-api
-    environment:
-      - VITE_API_URL=http://localhost:5000
-      - VITE_CANDIDATE_BOT_URL=http://localhost:8001
-      - VITE_APPLIER_BOT_URL=http://localhost:8002
-      - VITE_FORMMOCK_URL=http://localhost:8003
     ports:
       - "3000:3000"
     networks:

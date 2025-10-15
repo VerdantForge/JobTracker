@@ -9,6 +9,18 @@ WORKDIR /app
 RUN npm ci --omit=dev
 
 FROM node:20-alpine AS build-env
+# Accept build arguments for Vite environment variables
+ARG VITE_API_URL
+ARG VITE_CANDIDATE_BOT_URL
+ARG VITE_APPLIER_BOT_URL
+ARG VITE_FORMMOCK_URL
+
+# Set as environment variables for the build process
+ENV VITE_API_URL=$VITE_API_URL
+ENV VITE_CANDIDATE_BOT_URL=$VITE_CANDIDATE_BOT_URL
+ENV VITE_APPLIER_BOT_URL=$VITE_APPLIER_BOT_URL
+ENV VITE_FORMMOCK_URL=$VITE_FORMMOCK_URL
+
 COPY . /app/
 COPY --from=development-dependencies-env /app/node_modules /app/node_modules
 WORKDIR /app
