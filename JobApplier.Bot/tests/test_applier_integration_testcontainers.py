@@ -18,6 +18,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+import pytest_asyncio
 import requests
 
 # Import the JobUp server fixtures from the existing test module

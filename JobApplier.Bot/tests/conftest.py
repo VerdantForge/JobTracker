@@ -14,11 +14,18 @@ from uuid import UUID
 
 import httpx
 import pytest
+import pytest_asyncio
+from dotenv import load_dotenv
 from testcontainers.postgres import PostgresContainer
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.image import DockerImage
 from testcontainers.core.waiting_utils import wait_for_logs
 from testcontainers.core.network import Network
+
+# Load environment variables from .env file
+env_file = Path(__file__).parent.parent / ".env"
+if env_file.exists():
+    load_dotenv(env_file)
 
 
 @pytest.fixture(scope="session")
@@ -261,7 +268,7 @@ def event_loop():
     loop.close()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def clean_database(jobtracker_api_url):
     """
     Clean the database before and after each test.
@@ -313,7 +320,7 @@ async def clean_database(jobtracker_api_url):
     await truncate_tables()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def test_organization(jobtracker_api_url, clean_database):
     """
     Create a test organization.
@@ -336,7 +343,7 @@ async def test_organization(jobtracker_api_url, clean_database):
         return response.json()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def test_user(jobtracker_api_url, test_organization):
     """
     Create a test user with comprehensive profile.
@@ -401,7 +408,7 @@ async def test_user(jobtracker_api_url, test_organization):
         return user
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def test_company(jobtracker_api_url, test_organization):
     """
     Create a test company.
@@ -426,7 +433,7 @@ async def test_company(jobtracker_api_url, test_organization):
         return response.json()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def test_job_posting(jobtracker_api_url, test_organization, test_company):
     """
     Create a test job posting.
@@ -462,7 +469,7 @@ async def test_job_posting(jobtracker_api_url, test_organization, test_company):
         return response.json()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def test_application(
     jobtracker_api_url, test_organization, test_user, test_job_posting
 ):
@@ -493,7 +500,7 @@ async def test_application(
         return response.json()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def test_interview_context_with_questions(
     jobtracker_api_url, test_organization, test_company, test_job_posting
 ):
@@ -600,7 +607,7 @@ async def test_interview_context_with_questions(
         return final_response.json()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def seeded_application_data(
     test_organization,
     test_user,
