@@ -9,8 +9,6 @@ import yaml
 
 load_dotenv()
 
-LAMINAR_API_KEY = os.getenv("LAMINAR_API_KEY")
-Laminar.initialize(project_api_key=LAMINAR_API_KEY)
 
 def apply_to_job(
     start_url: str,  # URL to start the application
@@ -21,6 +19,13 @@ def apply_to_job(
     motivation_letter_path: Path,  # path to motivation letter file
     tools: Tools,  # tools to use
 ) -> AgentHistoryList:
+
+    # Initialize Laminar only if API key is available (optional for testing)
+    LAMINAR_API_KEY = os.getenv("LAMINAR_API_KEY")
+    if LAMINAR_API_KEY:
+        Laminar.initialize(project_api_key=LAMINAR_API_KEY)
+    else:
+        print("Warning: LAMINAR_API_KEY not found, Laminar integration disabled")
 
     agent = Agent(
         task=f"""
