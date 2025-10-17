@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { User, Plus, ChevronDown } from 'lucide-react';
+import { Link } from 'react-router';
 import { getUsers, createUser } from '~/services/api';
 import type { User as UserType } from '~/types/jobApplication';
 
@@ -111,6 +112,17 @@ export const UserSelector: React.FC<UserSelectorProps> = ({
                                 <div className="text-xs text-gray-500">{user.email}</div>
                             </button>
                         ))}
+
+                        <div className="border-t border-gray-200 mt-2 pt-2">
+                            <Link
+                                to="/profile"
+                                onClick={() => setIsOpen(false)}
+                                className="flex items-center space-x-2 w-full px-2 py-2 text-sm text-blue-600 hover:bg-blue-50 rounded"
+                            >
+                                <User className="w-4 h-4" />
+                                <span>My Profile</span>
+                            </Link>
+                        </div>
 
                         <div className="border-t border-gray-200 mt-2 pt-2">
                             {!isCreating ? (

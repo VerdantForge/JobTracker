@@ -4,7 +4,7 @@ import { ApplicationKanbanBoard } from "../components/ApplicationKanbanBoard";
 import type { ApplicationKanbanBoardRef } from "../components/ApplicationKanbanBoard";
 import { UserSelector } from "../components/UserSelector";
 import { Link } from "react-router";
-import { Plus, List } from "lucide-react";
+import { Plus, List, User } from "lucide-react";
 
 export function meta({ }: Route.MetaArgs) {
     return [
@@ -43,6 +43,13 @@ export default function Home() {
                                 onUserSelect={handleUserSelect}
                                 className="mr-4"
                             />
+                            <Link
+                                to="/profile"
+                                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center gap-2"
+                            >
+                                <User className="w-4 h-4" />
+                                Profile
+                            </Link>
                             <Link
                                 to="/job-postings"
                                 className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors flex items-center gap-2"

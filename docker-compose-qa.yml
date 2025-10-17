@@ -1,3 +1,4 @@
+# Fully packaged service as would be deployed in QA environment
 version: '3.8'
 
 services:
@@ -83,6 +84,7 @@ services:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:5000
       - ConnectionStrings__DefaultConnection=Host=postgres;Database=jobtracker;Username=jobtracker;Password=jobtracker_dev_password
+      - S3__ServiceUrl=http://minio:9000
     ports:
       - "5000:5000"
     networks:
