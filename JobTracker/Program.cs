@@ -1,5 +1,8 @@
+using Amazon.S3;
+using Amazon.Runtime;
 using JobTracker.Middleware;
 using JobTracker.Persistence;
+using JobTracker.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 
@@ -62,6 +65,27 @@ builder.Services.AddDbContext<JobTrackerDbContext>(options =>
     var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
     options.UseNpgsql(connectionString);
 });
+
+// Configure S3 client for MinIO
+builder.Services.AddSingleton<IAmazonS3>(sp =>
+{
+    var config = sp.GetRequiredService<IConfiguration>();
+    var s3Config = new AmazonS3Config
+    {
+        ServiceURL = config["S3:ServiceUrl"],
+        ForcePathStyle = bool.Parse(config["S3:ForcePathStyle"] ?? "true")
+    };
+
+    var credentials = new BasicAWSCredentials(
+        config["S3:AccessKey"],
+        config["S3:SecretKey"]
+    );
+
+    return new AmazonS3Client(credentials, s3Config);
+});
+
+// Register storage service
+builder.Services.AddScoped<IStorageService, S3StorageService>();
 
 var app = builder.Build();
 

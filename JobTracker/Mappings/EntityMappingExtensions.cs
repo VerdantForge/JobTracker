@@ -380,4 +380,21 @@ public static class EntityMappingExtensions
             Role = dto.Role
         };
     }
+
+    // Resume mappings
+    public static ResumeDto ToDto(this Resume resume)
+    {
+        return new ResumeDto
+        {
+            Id = resume.Id,
+            UserId = resume.UserId,
+            OrganizationId = resume.OrganizationId,
+            FileName = resume.FileName,
+            ContentType = resume.ContentType,
+            FileSizeBytes = resume.FileSizeBytes,
+            IsDefault = resume.IsDefault,
+            CreatedAt = resume.CreatedAt,
+            UpdatedAt = resume.UpdatedAt
+        };
+    }
 }
