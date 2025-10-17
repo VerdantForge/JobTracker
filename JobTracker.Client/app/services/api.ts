@@ -10,6 +10,7 @@ import type {
     ApplicationStatus,
     User
 } from '~/types/jobApplication';
+import type { Resume } from '~/types/resume';
 
 // Backend User DTOs
 export interface UserDto {
@@ -247,6 +248,12 @@ export const jobApi = {
         });
         await handleResponse<void>(response);
     },
+
+    // Organizations
+    async getOrganizations(): Promise<Array<{ id: string; name: string }>> {
+        const response = await fetch(`${API_BASE_URL}/organizations`);
+        return handleResponse<Array<{ id: string; name: string }>>(response);
+    },
 };
 
 // Helper function to convert backend UserDto to frontend User type
@@ -288,3 +295,63 @@ export async function createUser(firstName: string, lastName: string, email: str
 export async function updateApplicationStatus(applicationId: string, newStatus: ApplicationStatus): Promise<JobApplication> {
     return jobApi.updateApplicationStatus(applicationId, { status: newStatus });
 }
+
+// Resume API
+export const resumeApi = {
+    async uploadResume(userId: string, organizationId: string, file: File, setAsDefault: boolean): Promise<Resume> {
+        const formData = new FormData();
+        formData.append('userId', userId);
+        formData.append('organizationId', organizationId);
+        formData.append('setAsDefault', setAsDefault.toString());
+        formData.append('file', file);
+
+        const response = await fetch(`${API_BASE_URL}/resumes/upload`, {
+            method: 'POST',
+            body: formData,
+        });
+        return handleResponse<Resume>(response);
+    },
+
+    async getUserResumes(userId: string, organizationId: string): Promise<Resume[]> {
+        const response = await fetch(
+            `${API_BASE_URL}/resumes/user/${userId}?organizationId=${organizationId}`
+        );
+        return handleResponse<Resume[]>(response);
+    },
+
+    async getResumeMetadata(id: string): Promise<Resume> {
+        const response = await fetch(`${API_BASE_URL}/resumes/${id}`);
+        return handleResponse<Resume>(response);
+    },
+
+    async downloadResume(id: string, fileName: string): Promise<void> {
+        const response = await fetch(`${API_BASE_URL}/resumes/${id}/download`);
+        if (!response.ok) {
+            throw new ApiError(response.status, 'Failed to download resume');
+        }
+
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+    },
+
+    async setDefaultResume(id: string): Promise<Resume> {
+        const response = await fetch(`${API_BASE_URL}/resumes/${id}/set-default`, {
+            method: 'PATCH',
+        });
+        return handleResponse<Resume>(response);
+    },
+
+    async deleteResume(id: string): Promise<void> {
+        const response = await fetch(`${API_BASE_URL}/resumes/${id}`, {
+            method: 'DELETE',
+        });
+        await handleResponse<void>(response);
+    },
+};
