@@ -121,4 +121,16 @@ public class JobApplication : BaseEntity
 
         Touch();
     }
+
+    /// <summary>
+    /// Validates that the applicant user is of type Human.
+    /// AI users cannot be applicants.
+    /// </summary>
+    public static void ValidateApplicantUserType(User user)
+    {
+        if (user.Type != UserType.Human)
+        {
+            throw new InvalidOperationException($"Only Human users can be applicants. User '{user.DisplayName}' (ID: {user.Id}) is of type {user.Type}.");
+        }
+    }
 }

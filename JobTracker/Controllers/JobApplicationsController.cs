@@ -91,12 +91,22 @@ public class JobApplicationsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<JobApplicationDto>> CreateJobApplication(CreateJobApplicationDto createJobApplicationDto)
     {
-        // Validate that ApplicantUser exists
-        var applicantUserExists = await _context.Users
-            .AnyAsync(u => u.Id == createJobApplicationDto.ApplicantUserId && u.ArchivedAt == null);
-        if (!applicantUserExists)
+        // Validate that ApplicantUser exists and is of type Human
+        var applicantUser = await _context.Users
+            .FirstOrDefaultAsync(u => u.Id == createJobApplicationDto.ApplicantUserId && u.ArchivedAt == null);
+        if (applicantUser == null)
         {
             return BadRequest("Applicant user not found or archived.");
+        }
+
+        // Validate that only Human users can be applicants
+        try
+        {
+            JobApplication.ValidateApplicantUserType(applicantUser);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
         }
 
         // Validate that AssignedToUser exists if provided

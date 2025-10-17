@@ -351,4 +351,35 @@ public class JobApplicationTests
         Assert.NotNull(jobApplication.ArchivedAt);
         Assert.True(jobApplication.ArchivedAt <= DateTimeOffset.UtcNow);
     }
+
+    [Fact]
+    public void ValidateApplicantUserType_WithHumanUser_DoesNotThrow()
+    {
+        var humanUser = new User
+        {
+            DisplayName = "John Doe",
+            Type = UserType.Human
+        };
+
+        var exception = Record.Exception(() => JobApplication.ValidateApplicantUserType(humanUser));
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public void ValidateApplicantUserType_WithAIUser_ThrowsInvalidOperationException()
+    {
+        var aiUser = new User
+        {
+            DisplayName = "AI Assistant",
+            Type = UserType.AI
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            () => JobApplication.ValidateApplicantUserType(aiUser));
+
+        Assert.Contains("Only Human users can be applicants", exception.Message);
+        Assert.Contains("AI Assistant", exception.Message);
+        Assert.Contains(aiUser.Id.ToString(), exception.Message);
+    }
 }
