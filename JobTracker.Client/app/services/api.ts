@@ -248,6 +248,12 @@ export const jobApi = {
         });
         await handleResponse<void>(response);
     },
+
+    // Organizations
+    async getOrganizations(): Promise<Array<{ id: string; name: string }>> {
+        const response = await fetch(`${API_BASE_URL}/organizations`);
+        return handleResponse<Array<{ id: string; name: string }>>(response);
+    },
 };
 
 // Helper function to convert backend UserDto to frontend User type

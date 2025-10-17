@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Building2, ChevronDown } from 'lucide-react';
+import { jobApi } from '~/services/api';
 
 interface Organization {
     id: string;
@@ -27,12 +28,7 @@ export const OrganizationSelector: React.FC<OrganizationSelectorProps> = ({
             setLoading(true);
             setError(null);
 
-            const response = await fetch('http://localhost:5138/api/organizations');
-            if (!response.ok) {
-                throw new Error('Failed to load organizations');
-            }
-
-            const fetchedOrganizations = await response.json();
+            const fetchedOrganizations = await jobApi.getOrganizations();
             setOrganizations(fetchedOrganizations);
 
             // Auto-select the first organization if none selected
