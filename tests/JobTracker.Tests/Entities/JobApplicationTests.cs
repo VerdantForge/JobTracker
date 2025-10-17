@@ -22,7 +22,7 @@ public class JobApplicationTests
         Assert.Null(jobApplication.SubmittedAt);
         Assert.Null(jobApplication.Notes);
         Assert.Null(jobApplication.CoverLetter);
-        Assert.Null(jobApplication.Resume);
+        Assert.Null(jobApplication.ResumeId);
         Assert.Null(jobApplication.ApplicationSource);
         Assert.Null(jobApplication.ExpectedSalaryMin);
         Assert.Null(jobApplication.ExpectedSalaryMax);
@@ -45,6 +45,7 @@ public class JobApplicationTests
         var applicantUserId = Guid.NewGuid();
         var assignedToUserId = Guid.NewGuid();
         var jobPostingId = Guid.NewGuid();
+        var resumeId = Guid.NewGuid();
         var interviewDate = DateTimeOffset.UtcNow.AddDays(7);
 
         var jobApplication = new JobApplication
@@ -57,7 +58,7 @@ public class JobApplicationTests
             Status = ApplicationStatus.Screening,
             Notes = "Initial notes",
             CoverLetter = "Cover letter content",
-            Resume = "Resume content",
+            ResumeId = resumeId,
             ApplicationSource = "LinkedIn",
             ExpectedSalaryMin = 50000,
             ExpectedSalaryMax = 70000,
@@ -75,7 +76,7 @@ public class JobApplicationTests
         Assert.Equal(ApplicationStatus.Screening, jobApplication.Status);
         Assert.Equal("Initial notes", jobApplication.Notes);
         Assert.Equal("Cover letter content", jobApplication.CoverLetter);
-        Assert.Equal("Resume content", jobApplication.Resume);
+        Assert.Equal(resumeId, jobApplication.ResumeId);
         Assert.Equal("LinkedIn", jobApplication.ApplicationSource);
         Assert.Equal(50000, jobApplication.ExpectedSalaryMin);
         Assert.Equal(70000, jobApplication.ExpectedSalaryMax);

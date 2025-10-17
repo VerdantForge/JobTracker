@@ -32,6 +32,7 @@ public class JobApplicationsController : ControllerBase
             .Include(ja => ja.AssignedToUser)
             .Include(ja => ja.JobPosting)
                 .ThenInclude(jp => jp!.Company)
+            .Include(ja => ja.Resume)
             .Where(ja => ja.ArchivedAt == null);
 
         if (organizationId.HasValue)
@@ -75,6 +76,7 @@ public class JobApplicationsController : ControllerBase
             .Include(ja => ja.AssignedToUser)
             .Include(ja => ja.JobPosting)
                 .ThenInclude(jp => jp!.Company)
+            .Include(ja => ja.Resume)
             .FirstOrDefaultAsync(ja => ja.Id == id && ja.ArchivedAt == null);
 
         if (jobApplication == null)
@@ -128,6 +130,22 @@ public class JobApplicationsController : ControllerBase
 
         var jobApplication = createJobApplicationDto.ToEntity();
 
+        // Auto-assign default resume if not explicitly provided
+        if (!jobApplication.ResumeId.HasValue)
+        {
+            var defaultResume = await _context.Resumes
+                .Where(r => r.UserId == createJobApplicationDto.ApplicantUserId &&
+                           r.OrganizationId == createJobApplicationDto.OrganizationId &&
+                           r.IsDefault &&
+                           r.ArchivedAt == null)
+                .FirstOrDefaultAsync();
+
+            if (defaultResume != null)
+            {
+                jobApplication.ResumeId = defaultResume.Id;
+            }
+        }
+
         _context.JobApplications.Add(jobApplication);
         await _context.SaveChangesAsync();
 
@@ -147,6 +165,9 @@ public class JobApplicationsController : ControllerBase
                 .Reference(jp => jp.Company)
                 .LoadAsync();
         }
+        await _context.Entry(jobApplication)
+            .Reference(ja => ja.Resume)
+            .LoadAsync();
 
         return CreatedAtAction(nameof(GetJobApplication), new { id = jobApplication.Id }, jobApplication.ToDto());
     }
@@ -181,9 +202,9 @@ public class JobApplicationsController : ControllerBase
             jobApplication.Touch();
         }
 
-        if (updateJobApplicationDto.Resume != null)
+        if (updateJobApplicationDto.ResumeId.HasValue)
         {
-            jobApplication.Resume = updateJobApplicationDto.Resume;
+            jobApplication.ResumeId = updateJobApplicationDto.ResumeId;
             jobApplication.Touch();
         }
 
@@ -350,6 +371,7 @@ public class JobApplicationsController : ControllerBase
             .Include(ja => ja.AssignedToUser)
             .Include(ja => ja.JobPosting)
                 .ThenInclude(jp => jp!.Company)
+            .Include(ja => ja.Resume)
             .Where(ja => ja.ArchivedAt != null)
             .OrderByDescending(ja => ja.ArchivedAt)
             .ToListAsync();
