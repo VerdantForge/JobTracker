@@ -337,6 +337,8 @@ namespace JobTracker.Migrations
 
                     b.HasIndex("CompanyId");
 
+                    b.HasIndex("OrganizationId");
+
                     b.ToTable("JobPostings", (string)null);
                 });
 
@@ -584,6 +586,12 @@ namespace JobTracker.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("JobTracker.Domain.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("JobTracker.Domain.Entities.Resume", "Resume")
                         .WithMany()
                         .HasForeignKey("ResumeId")
@@ -639,6 +647,11 @@ namespace JobTracker.Migrations
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("JobTracker.Domain.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.OwnsMany("JobTracker.Domain.ValueObjects.ExternalId", "_externalIds", b1 =>
                         {

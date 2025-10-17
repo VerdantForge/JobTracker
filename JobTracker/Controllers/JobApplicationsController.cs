@@ -91,6 +91,14 @@ public class JobApplicationsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<JobApplicationDto>> CreateJobApplication(CreateJobApplicationDto createJobApplicationDto)
     {
+        // Validate that Organization exists
+        var organizationExists = await _context.Organizations
+            .AnyAsync(o => o.Id == createJobApplicationDto.OrganizationId && o.ArchivedAt == null);
+        if (!organizationExists)
+        {
+            return BadRequest("Organization not found or archived.");
+        }
+
         // Validate that ApplicantUser exists and is of type Human
         var applicantUser = await _context.Users
             .FirstOrDefaultAsync(u => u.Id == createJobApplicationDto.ApplicantUserId && u.ArchivedAt == null);
@@ -148,6 +156,7 @@ public class JobApplicationsController : ControllerBase
                            r.OrganizationId == createJobApplicationDto.OrganizationId &&
                            r.IsDefault &&
                            r.ArchivedAt == null)
+                .OrderByDescending(r => r.CreatedAt)
                 .FirstOrDefaultAsync();
 
             if (defaultResume != null)

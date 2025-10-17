@@ -51,12 +51,23 @@ public class JobPostingsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<JobPostingDto>> CreateJobPosting(CreateJobPostingDto createJobPostingDto)
     {
+        // Validate that Organization exists if provided (null means public/global posting)
+        if (createJobPostingDto.OrganizationId.HasValue)
+        {
+            var organizationExists = await _context.Organizations
+                .AnyAsync(o => o.Id == createJobPostingDto.OrganizationId.Value && o.ArchivedAt == null);
+            if (!organizationExists)
+            {
+                return BadRequest("Organization not found or archived.");
+            }
+        }
+
         // Validate that the company exists
         if (createJobPostingDto.CompanyId.HasValue)
         {
             var companyExists = await _context.Companies
                 .AnyAsync(c => c.Id == createJobPostingDto.CompanyId.Value && c.ArchivedAt == null);
-            
+
             if (!companyExists)
             {
                 return BadRequest("Company not found or archived.");
@@ -95,12 +106,23 @@ public class JobPostingsController : ControllerBase
             return NotFound();
         }
 
+        // Validate organization if provided (null means public/global posting)
+        if (updateJobPostingDto.OrganizationId.HasValue)
+        {
+            var organizationExists = await _context.Organizations
+                .AnyAsync(o => o.Id == updateJobPostingDto.OrganizationId.Value && o.ArchivedAt == null);
+            if (!organizationExists)
+            {
+                return BadRequest("Organization not found or archived.");
+            }
+        }
+
         // Validate company if provided
         if (updateJobPostingDto.CompanyId.HasValue)
         {
             var companyExists = await _context.Companies
                 .AnyAsync(c => c.Id == updateJobPostingDto.CompanyId.Value && c.ArchivedAt == null);
-            
+
             if (!companyExists)
             {
                 return BadRequest("Company not found or archived.");

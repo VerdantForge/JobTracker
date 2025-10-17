@@ -113,6 +113,12 @@ public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplicati
             .HasForeignKey(ja => ja.ResumeId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        // Organization foreign key constraint
+        builder.HasOne<Organization>()
+            .WithMany()
+            .HasForeignKey(ja => ja.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         // Indexes
         builder.HasIndex(ja => ja.OrganizationId)
             .HasDatabaseName("IX_JobApplications_OrganizationId");
