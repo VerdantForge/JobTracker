@@ -38,7 +38,8 @@ export const ApplicationDetailsDialog: React.FC<ApplicationDetailsDialogProps> =
         const fetchUsers = async () => {
             try {
                 const fetchedUsers = await jobApi.getUsers();
-                setUsers(fetchedUsers);
+                const activeUsers = fetchedUsers.filter(user => user.active);
+                setUsers(activeUsers);
             } catch (err) {
                 console.error('Failed to fetch users:', err);
             }
@@ -213,9 +214,9 @@ export const ApplicationDetailsDialog: React.FC<ApplicationDetailsDialogProps> =
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Assigned To</label>
                                 <div className="text-sm text-gray-900 flex items-center">
                                     <UserCheck className="w-4 h-4 mr-1 text-gray-500" />
-                                    {application.assignedToUser?.displayName || selectedAssignedUserId 
-                                        ? users.find(u => u.id === selectedAssignedUserId)?.displayName || 'Unassigned'
-                                        : 'Unassigned'}
+                                    {application.assignedToUser?.displayName || 
+                                        (selectedAssignedUserId ? users.find(u => u.id === selectedAssignedUserId)?.displayName : null) || 
+                                        'Unassigned'}
                                 </div>
                             </div>
                         </div>
