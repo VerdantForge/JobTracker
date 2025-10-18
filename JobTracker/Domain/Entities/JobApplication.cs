@@ -29,7 +29,7 @@ public class JobApplication : BaseEntity
 
     public string? Notes { get; set; }
     public string? CoverLetter { get; set; }
-    public string? Resume { get; set; } // Could be file path or content
+    public Guid? ResumeId { get; set; }
     public string? ApplicationSource { get; set; } // LinkedIn, Company Website, etc.
 
     // Salary expectations for this specific application
@@ -53,6 +53,7 @@ public class JobApplication : BaseEntity
     public User? ApplicantUser { get; set; }
     public User? AssignedToUser { get; set; }
     public JobPosting? JobPosting { get; set; }
+    public Resume? Resume { get; set; }
 
     public void UpdateStatus(ApplicationStatus newStatus)
     {
@@ -119,5 +120,17 @@ public class JobApplication : BaseEntity
         }
 
         Touch();
+    }
+
+    /// <summary>
+    /// Validates that the applicant user is of type Human.
+    /// AI users cannot be applicants.
+    /// </summary>
+    public static void ValidateApplicantUserType(User user)
+    {
+        if (user.Type != UserType.Human)
+        {
+            throw new InvalidOperationException($"Only Human users can be applicants. User '{user.DisplayName}' (ID: {user.Id}) is of type {user.Type}.");
+        }
     }
 }

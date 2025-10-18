@@ -44,6 +44,12 @@ public class ResumesControllerTests : IDisposable
         // Arrange
         var userId = Guid.NewGuid();
         var organizationId = Guid.NewGuid();
+
+        // Create organization in context
+        var organization = new Organization { Id = organizationId, Name = "Test Organization" };
+        _context.Organizations.Add(organization);
+        await _context.SaveChangesAsync();
+
         var fileContent = "PDF content"u8.ToArray();
         var fileName = "test.pdf";
 
@@ -113,6 +119,12 @@ public class ResumesControllerTests : IDisposable
         // Arrange
         var userId = Guid.NewGuid();
         var organizationId = Guid.NewGuid();
+
+        // Create organization in context
+        var organization = new Organization { Id = organizationId, Name = "Test Organization" };
+        _context.Organizations.Add(organization);
+        await _context.SaveChangesAsync();
+
         var fileMock = new Mock<IFormFile>();
         fileMock.Setup(f => f.Length).Returns(1024);
         fileMock.Setup(f => f.ContentType).Returns("application/msword");
@@ -131,6 +143,12 @@ public class ResumesControllerTests : IDisposable
         // Arrange
         var userId = Guid.NewGuid();
         var organizationId = Guid.NewGuid();
+
+        // Create organization in context
+        var organization = new Organization { Id = organizationId, Name = "Test Organization" };
+        _context.Organizations.Add(organization);
+        await _context.SaveChangesAsync();
+
         var fileMock = new Mock<IFormFile>();
         fileMock.Setup(f => f.Length).Returns(11 * 1024 * 1024); // 11MB
         fileMock.Setup(f => f.ContentType).Returns("application/pdf");
@@ -149,6 +167,11 @@ public class ResumesControllerTests : IDisposable
         // Arrange
         var userId = Guid.NewGuid();
         var organizationId = Guid.NewGuid();
+
+        // Create organization in context
+        var organization = new Organization { Id = organizationId, Name = "Test Organization" };
+        _context.Organizations.Add(organization);
+        await _context.SaveChangesAsync();
 
         // Create existing default resume
         var existingResume = new Resume

@@ -5,6 +5,7 @@ import type { JobPosting } from '~/types/job';
 import type { CreateJobApplicationDto } from '~/types/jobApplication';
 import { ApplicationStatus } from '~/types/jobApplication';
 import { UserSelector } from './UserSelector';
+import { OrganizationSelector } from './OrganizationSelector';
 
 interface CreateApplicationDialogProps {
     jobPosting: JobPosting;
@@ -18,7 +19,7 @@ export const CreateApplicationDialog: React.FC<CreateApplicationDialogProps> = (
     onApplicationCreated
 }) => {
     const [formData, setFormData] = useState<Partial<CreateJobApplicationDto>>({
-        organizationId: jobPosting.organizationId || '00000000-0000-0000-0000-000000000001',
+        organizationId: jobPosting.organizationId || '',
         jobPostingId: jobPosting.id,
         applicantUserId: '',
         title: jobPosting.title,
@@ -34,6 +35,13 @@ export const CreateApplicationDialog: React.FC<CreateApplicationDialogProps> = (
         setFormData(prev => ({
             ...prev,
             applicantUserId: userId
+        }));
+    };
+
+    const handleOrganizationSelect = (organizationId: string) => {
+        setFormData(prev => ({
+            ...prev,
+            organizationId: organizationId
         }));
     };
 
@@ -80,6 +88,17 @@ export const CreateApplicationDialog: React.FC<CreateApplicationDialogProps> = (
                 </div>
 
                 <form onSubmit={handleSubmit} className="p-6 space-y-6">
+                    {/* Organization Selection */}
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Organization
+                        </label>
+                        <OrganizationSelector
+                            selectedOrganizationId={formData.organizationId || null}
+                            onOrganizationSelect={handleOrganizationSelect}
+                        />
+                    </div>
+
                     {/* User Selection */}
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">

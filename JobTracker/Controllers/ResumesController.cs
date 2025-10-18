@@ -50,6 +50,14 @@ public class ResumesController : ControllerBase
             return BadRequest("No file provided");
         }
 
+        // Validate that Organization exists
+        var organizationExists = await _context.Organizations
+            .AnyAsync(o => o.Id == organizationId && o.ArchivedAt == null);
+        if (!organizationExists)
+        {
+            return BadRequest("Organization not found or archived.");
+        }
+
         // Validate file type
         var allowedContentTypes = new[] { "application/pdf" };
         if (!allowedContentTypes.Contains(file.ContentType.ToLower()))
@@ -232,6 +240,24 @@ public class ResumesController : ControllerBase
 
         try
         {
+            // If deleting the default resume, promote another one to default
+            if (resume.IsDefault)
+            {
+                var nextDefaultResume = await _context.Resumes
+                    .Where(r => r.UserId == resume.UserId
+                        && r.OrganizationId == resume.OrganizationId
+                        && r.Id != id
+                        && r.ArchivedAt == null)
+                    .OrderByDescending(r => r.CreatedAt)
+                    .FirstOrDefaultAsync();
+
+                if (nextDefaultResume != null)
+                {
+                    nextDefaultResume.IsDefault = true;
+                    nextDefaultResume.Touch();
+                }
+            }
+
             // Soft delete in database
             resume.Archive();
             await _context.SaveChangesAsync();

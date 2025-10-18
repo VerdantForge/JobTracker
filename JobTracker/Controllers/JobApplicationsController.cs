@@ -32,6 +32,7 @@ public class JobApplicationsController : ControllerBase
             .Include(ja => ja.AssignedToUser)
             .Include(ja => ja.JobPosting)
                 .ThenInclude(jp => jp!.Company)
+            .Include(ja => ja.Resume)
             .Where(ja => ja.ArchivedAt == null);
 
         if (organizationId.HasValue)
@@ -75,6 +76,7 @@ public class JobApplicationsController : ControllerBase
             .Include(ja => ja.AssignedToUser)
             .Include(ja => ja.JobPosting)
                 .ThenInclude(jp => jp!.Company)
+            .Include(ja => ja.Resume)
             .FirstOrDefaultAsync(ja => ja.Id == id && ja.ArchivedAt == null);
 
         if (jobApplication == null)
@@ -89,12 +91,30 @@ public class JobApplicationsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<JobApplicationDto>> CreateJobApplication(CreateJobApplicationDto createJobApplicationDto)
     {
-        // Validate that ApplicantUser exists
-        var applicantUserExists = await _context.Users
-            .AnyAsync(u => u.Id == createJobApplicationDto.ApplicantUserId && u.ArchivedAt == null);
-        if (!applicantUserExists)
+        // Validate that Organization exists
+        var organizationExists = await _context.Organizations
+            .AnyAsync(o => o.Id == createJobApplicationDto.OrganizationId && o.ArchivedAt == null);
+        if (!organizationExists)
+        {
+            return BadRequest("Organization not found or archived.");
+        }
+
+        // Validate that ApplicantUser exists and is of type Human
+        var applicantUser = await _context.Users
+            .FirstOrDefaultAsync(u => u.Id == createJobApplicationDto.ApplicantUserId && u.ArchivedAt == null);
+        if (applicantUser == null)
         {
             return BadRequest("Applicant user not found or archived.");
+        }
+
+        // Validate that only Human users can be applicants
+        try
+        {
+            JobApplication.ValidateApplicantUserType(applicantUser);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
         }
 
         // Validate that AssignedToUser exists if provided
@@ -128,6 +148,23 @@ public class JobApplicationsController : ControllerBase
 
         var jobApplication = createJobApplicationDto.ToEntity();
 
+        // Auto-assign default resume if not explicitly provided
+        if (!jobApplication.ResumeId.HasValue)
+        {
+            var defaultResume = await _context.Resumes
+                .Where(r => r.UserId == createJobApplicationDto.ApplicantUserId &&
+                           r.OrganizationId == createJobApplicationDto.OrganizationId &&
+                           r.IsDefault &&
+                           r.ArchivedAt == null)
+                .OrderByDescending(r => r.CreatedAt)
+                .FirstOrDefaultAsync();
+
+            if (defaultResume != null)
+            {
+                jobApplication.ResumeId = defaultResume.Id;
+            }
+        }
+
         _context.JobApplications.Add(jobApplication);
         await _context.SaveChangesAsync();
 
@@ -147,6 +184,9 @@ public class JobApplicationsController : ControllerBase
                 .Reference(jp => jp.Company)
                 .LoadAsync();
         }
+        await _context.Entry(jobApplication)
+            .Reference(ja => ja.Resume)
+            .LoadAsync();
 
         return CreatedAtAction(nameof(GetJobApplication), new { id = jobApplication.Id }, jobApplication.ToDto());
     }
@@ -181,9 +221,9 @@ public class JobApplicationsController : ControllerBase
             jobApplication.Touch();
         }
 
-        if (updateJobApplicationDto.Resume != null)
+        if (updateJobApplicationDto.ResumeId.HasValue)
         {
-            jobApplication.Resume = updateJobApplicationDto.Resume;
+            jobApplication.ResumeId = updateJobApplicationDto.ResumeId;
             jobApplication.Touch();
         }
 
@@ -350,6 +390,7 @@ public class JobApplicationsController : ControllerBase
             .Include(ja => ja.AssignedToUser)
             .Include(ja => ja.JobPosting)
                 .ThenInclude(jp => jp!.Company)
+            .Include(ja => ja.Resume)
             .Where(ja => ja.ArchivedAt != null)
             .OrderByDescending(ja => ja.ArchivedAt)
             .ToListAsync();

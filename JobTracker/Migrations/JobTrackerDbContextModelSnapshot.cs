@@ -216,9 +216,8 @@ namespace JobTracker.Migrations
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("Resume")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
+                    b.Property<Guid?>("ResumeId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("SalaryCurrency")
                         .HasMaxLength(3)
@@ -261,6 +260,9 @@ namespace JobTracker.Migrations
 
                     b.HasIndex("OrganizationId")
                         .HasDatabaseName("IX_JobApplications_OrganizationId");
+
+                    b.HasIndex("ResumeId")
+                        .HasDatabaseName("IX_JobApplications_ResumeId");
 
                     b.HasIndex("Status")
                         .HasDatabaseName("IX_JobApplications_Status");
@@ -334,6 +336,8 @@ namespace JobTracker.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CompanyId");
+
+                    b.HasIndex("OrganizationId");
 
                     b.ToTable("JobPostings", (string)null);
                 });
@@ -582,6 +586,17 @@ namespace JobTracker.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("JobTracker.Domain.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("JobTracker.Domain.Entities.Resume", "Resume")
+                        .WithMany()
+                        .HasForeignKey("ResumeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.OwnsMany("JobTracker.Domain.ValueObjects.ExternalId", "ExternalIds", b1 =>
                         {
                             b1.Property<Guid>("JobApplicationId")
@@ -621,6 +636,8 @@ namespace JobTracker.Migrations
                     b.Navigation("ExternalIds");
 
                     b.Navigation("JobPosting");
+
+                    b.Navigation("Resume");
                 });
 
             modelBuilder.Entity("JobTracker.Domain.Entities.JobPosting", b =>
@@ -630,6 +647,11 @@ namespace JobTracker.Migrations
                         .HasForeignKey("CompanyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("JobTracker.Domain.Entities.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.OwnsMany("JobTracker.Domain.ValueObjects.ExternalId", "_externalIds", b1 =>
                         {

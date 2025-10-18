@@ -22,6 +22,13 @@ public class JobPostingConfiguration : IEntityTypeConfiguration<JobPosting>
             .WithMany(c => c.JobPostings)
             .HasForeignKey(j => j.CompanyId);
 
+        // Organization foreign key constraint (nullable - null means public/global posting)
+        builder.HasOne<Organization>()
+            .WithMany()
+            .HasForeignKey(j => j.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .IsRequired(false);
+
         builder.OwnsMany<ExternalId>("_externalIds", b =>
         {
             b.ToTable("JobPostingExternalIds");

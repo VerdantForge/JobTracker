@@ -45,8 +45,7 @@ public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplicati
         builder.Property(ja => ja.CoverLetter)
             .HasMaxLength(5000);
 
-        builder.Property(ja => ja.Resume)
-            .HasMaxLength(1000); // Assuming this stores file path or URL
+        builder.Property(ja => ja.ResumeId);
 
         builder.Property(ja => ja.ApplicationSource)
             .HasMaxLength(200);
@@ -109,6 +108,17 @@ public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplicati
             .HasForeignKey(ja => ja.JobPostingId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasOne(ja => ja.Resume)
+            .WithMany()
+            .HasForeignKey(ja => ja.ResumeId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Organization foreign key constraint
+        builder.HasOne<Organization>()
+            .WithMany()
+            .HasForeignKey(ja => ja.OrganizationId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         // Indexes
         builder.HasIndex(ja => ja.OrganizationId)
             .HasDatabaseName("IX_JobApplications_OrganizationId");
@@ -121,6 +131,9 @@ public class JobApplicationConfiguration : IEntityTypeConfiguration<JobApplicati
 
         builder.HasIndex(ja => ja.JobPostingId)
             .HasDatabaseName("IX_JobApplications_JobPostingId");
+
+        builder.HasIndex(ja => ja.ResumeId)
+            .HasDatabaseName("IX_JobApplications_ResumeId");
 
         builder.HasIndex(ja => ja.Status)
             .HasDatabaseName("IX_JobApplications_Status");
