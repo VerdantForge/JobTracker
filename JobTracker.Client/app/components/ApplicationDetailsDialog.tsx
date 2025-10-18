@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { X, Edit, Save, Calendar, Clock, User, Building2, MapPin } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Edit, Save, Calendar, Clock, User, Building2, MapPin, UserCheck } from 'lucide-react';
 import { jobApi } from '~/services/api';
 import type { JobApplication, UpdateJobApplicationDto } from '~/types/jobApplication';
 import { ApplicationStatus, getApplicationStatusDisplayName } from '~/types/jobApplication';
+import type { UserDto } from '~/services/api';
 
 interface ApplicationDetailsDialogProps {
     application: JobApplication;
@@ -18,6 +19,8 @@ export const ApplicationDetailsDialog: React.FC<ApplicationDetailsDialogProps> =
     const [isEditing, setIsEditing] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [users, setUsers] = useState<UserDto[]>([]);
+    const [selectedAssignedUserId, setSelectedAssignedUserId] = useState<string | null>(application.assignedToUserId || null);
     const [formData, setFormData] = useState<UpdateJobApplicationDto>({
         status: application.status,
         notes: application.notes || '',
@@ -29,6 +32,19 @@ export const ApplicationDetailsDialog: React.FC<ApplicationDetailsDialogProps> =
         interviewNotes: application.interviewNotes || '',
         interviewType: application.interviewType || ''
     });
+
+    // Fetch available users when component mounts
+    useEffect(() => {
+        const fetchUsers = async () => {
+            try {
+                const fetchedUsers = await jobApi.getUsers();
+                setUsers(fetchedUsers);
+            } catch (err) {
+                console.error('Failed to fetch users:', err);
+            }
+        };
+        fetchUsers();
+    }, []);
 
     const handleSave = async () => {
         if (!application?.id) return;
@@ -59,8 +75,26 @@ export const ApplicationDetailsDialog: React.FC<ApplicationDetailsDialogProps> =
             interviewNotes: application.interviewNotes || '',
             interviewType: application.interviewType || ''
         });
+        setSelectedAssignedUserId(application.assignedToUserId || null);
         setIsEditing(false);
         setError(null);
+    };
+
+    const handleAssignmentChange = async (newAssignedUserId: string | null) => {
+        if (!application?.id) return;
+
+        setIsSubmitting(true);
+        setError(null);
+
+        try {
+            await jobApi.assignJobApplication(application.id, newAssignedUserId);
+            setSelectedAssignedUserId(newAssignedUserId);
+            onApplicationUpdate();
+        } catch (err) {
+            setError(err instanceof Error ? err.message : 'Failed to assign user');
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     const formatDate = (dateString?: string) => {
@@ -167,6 +201,49 @@ export const ApplicationDetailsDialog: React.FC<ApplicationDetailsDialogProps> =
                                         {getApplicationStatusDisplayName(application.status)}
                                     </span>
                                 )}
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Applicant</label>
+                                <div className="text-sm text-gray-900 flex items-center">
+                                    <User className="w-4 h-4 mr-1 text-gray-500" />
+                                    {application.applicantUser?.displayName || 'Unknown'}
+                                </div>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Assigned To</label>
+                                <div className="text-sm text-gray-900 flex items-center">
+                                    <UserCheck className="w-4 h-4 mr-1 text-gray-500" />
+                                    {application.assignedToUser?.displayName || selectedAssignedUserId 
+                                        ? users.find(u => u.id === selectedAssignedUserId)?.displayName || 'Unassigned'
+                                        : 'Unassigned'}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Assignment */}
+                    <div>
+                        <h3 className="font-medium text-gray-900 mb-3">Assignment</h3>
+                        <div className="flex items-start space-x-3">
+                            <UserCheck className="w-5 h-5 text-gray-500 mt-2" />
+                            <div className="flex-1">
+                                <label className="block text-sm font-medium text-gray-700 mb-2">Assigned To</label>
+                                <select
+                                    value={selectedAssignedUserId || ''}
+                                    onChange={(e) => handleAssignmentChange(e.target.value || null)}
+                                    disabled={isSubmitting}
+                                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                                >
+                                    <option value="">Unassigned</option>
+                                    {users.map((user) => (
+                                        <option key={user.id} value={user.id}>
+                                            {user.displayName}
+                                        </option>
+                                    ))}
+                                </select>
+                                <p className="mt-1 text-xs text-gray-500">
+                                    Select a user to handle this application
+                                </p>
                             </div>
                         </div>
                     </div>

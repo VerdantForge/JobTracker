@@ -187,6 +187,17 @@ export const jobApi = {
         await handleResponse<void>(response);
     },
 
+    async assignJobApplication(id: string, assignedToUserId: string | null): Promise<void> {
+        const response = await fetch(`${API_BASE_URL}/jobapplications/${id}/assign`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(assignedToUserId),
+        });
+        await handleResponse<void>(response);
+    },
+
     // Companies
     async getCompanies(): Promise<Company[]> {
         const response = await fetch(`${API_BASE_URL}/companies`);
