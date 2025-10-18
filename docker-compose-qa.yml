@@ -71,6 +71,27 @@ services:
     networks:
       - jobtracker-network
 
+  # RabbitMQ Message Broker
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: jobtracker-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: jobtracker
+      RABBITMQ_DEFAULT_PASS: jobtracker_dev_password
+    ports:
+      - "5672:5672" # AMQP protocol
+      - "15672:15672" # Management UI
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "ping" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - jobtracker-network
+
   # JobTracker API (.NET)
   jobtracker-api:
     build:
@@ -80,11 +101,16 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:5000
       - ConnectionStrings__DefaultConnection=Host=postgres;Database=jobtracker;Username=jobtracker;Password=jobtracker_dev_password
       - S3__ServiceUrl=http://minio:9000
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Username=jobtracker
+      - RabbitMQ__Password=jobtracker_dev_password
     ports:
       - "5000:5000"
     networks:
@@ -192,6 +218,7 @@ services:
 volumes:
   postgres_data:
   minio_data:
+  rabbitmq_data:
 
 
 networks:
