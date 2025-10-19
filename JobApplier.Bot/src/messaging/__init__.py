@@ -1,6 +1,8 @@
 """Messaging module for RabbitMQ integration."""
 
-from .consumer import ApplicationConsumer
 from .message_models import JobApplicationAssignedMessage
 
-__all__ = ["ApplicationConsumer", "JobApplicationAssignedMessage"]
+# Note: ApplicationConsumer not imported here to avoid circular imports
+# Import it directly when needed: from src.messaging.consumer import ApplicationConsumer
+
+__all__ = ["JobApplicationAssignedMessage"]
