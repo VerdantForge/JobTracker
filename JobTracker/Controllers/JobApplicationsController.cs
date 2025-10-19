@@ -2,6 +2,7 @@ using JobTracker.Domain.Entities;
 using JobTracker.DTOs;
 using JobTracker.Mappings;
 using JobTracker.Persistence;
+using JobTracker.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,10 +13,17 @@ namespace JobTracker.Controllers;
 public class JobApplicationsController : ControllerBase
 {
     private readonly JobTrackerDbContext _context;
+    private readonly IMessagePublisher _messagePublisher;
+    private readonly IConfiguration _configuration;
 
-    public JobApplicationsController(JobTrackerDbContext context)
+    public JobApplicationsController(
+        JobTrackerDbContext context,
+        IMessagePublisher messagePublisher,
+        IConfiguration configuration)
     {
         _context = context;
+        _messagePublisher = messagePublisher;
+        _configuration = configuration;
     }
 
     // GET: api/jobapplications
@@ -429,19 +437,36 @@ public class JobApplicationsController : ControllerBase
             return NotFound();
         }
 
-        // Validate that AssignedToUser exists if provided
+        // Load assigned user to check type
+        User? assignedUser = null;
         if (assignedToUserId.HasValue)
         {
-            var assignedUserExists = await _context.Users
-                .AnyAsync(u => u.Id == assignedToUserId.Value && u.ArchivedAt == null);
-            if (!assignedUserExists)
+            assignedUser = await _context.Users
+                .FirstOrDefaultAsync(u => u.Id == assignedToUserId.Value && u.ArchivedAt == null);
+            if (assignedUser == null)
             {
                 return BadRequest("Assigned user not found or archived.");
             }
         }
 
+        // Update assignment
         jobApplication.AssignTo(assignedToUserId);
         await _context.SaveChangesAsync();
+
+        // Publish message if assigned to AI user
+        if (assignedUser?.Type == UserType.AI)
+        {
+            var message = new JobApplicationAssignedMessage(
+                jobApplication.Id,
+                assignedUser.Id,
+                DateTimeOffset.UtcNow
+            );
+
+            var queueName = _configuration["RabbitMQ:Queues:JobApplicationAssignedToAi"]
+                ?? "job-application-assigned-to-ai";
+
+            await _messagePublisher.PublishAsync(queueName, message);
+        }
 
         return NoContent();
     }

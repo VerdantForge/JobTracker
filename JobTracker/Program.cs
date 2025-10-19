@@ -87,6 +87,13 @@ builder.Services.AddSingleton<IAmazonS3>(sp =>
 // Register storage service
 builder.Services.AddScoped<IStorageService, S3StorageService>();
 
+// Register RabbitMQ message publisher as singleton (maintains single connection)
+builder.Services.AddSingleton<IMessagePublisher, RabbitMqPublisher>();
+
+// Add health checks
+builder.Services.AddHealthChecks()
+    .AddCheck<RabbitMqHealthCheck>("rabbitmq", tags: new[] { "messaging", "rabbitmq" });
+
 var app = builder.Build();
 
 // Run migrations automatically in Development
@@ -118,6 +125,9 @@ app.UseHttpsRedirection();
 
 // Enable CORS
 app.UseCors();
+
+// Map health check endpoint
+app.MapHealthChecks("/health");
 
 app.MapControllers();
 

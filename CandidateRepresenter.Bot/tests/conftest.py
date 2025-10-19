@@ -15,6 +15,7 @@ from uuid import UUID
 import httpx
 import pytest
 from testcontainers.postgres import PostgresContainer
+from testcontainers.rabbitmq import RabbitMqContainer
 from testcontainers.core.container import DockerContainer
 from testcontainers.core.image import DockerImage
 from testcontainers.core.waiting_utils import wait_for_logs
@@ -31,19 +32,16 @@ def docker_network():
     """
     from testcontainers.core.docker_client import DockerClient
     import uuid
-    
+
     # Create a network using the Docker client
     docker_client = DockerClient()
     network_name = f"testcontainers-test-network-{uuid.uuid4().hex[:8]}"
-    
+
     # Create the network
-    docker_network = docker_client.client.networks.create(
-        network_name,
-        driver="bridge"
-    )
-    
+    docker_network = docker_client.client.networks.create(network_name, driver="bridge")
+
     yield docker_network
-    
+
     # Clean up network
     try:
         docker_network.remove()
@@ -84,13 +82,45 @@ def postgres_container(docker_network):
 
 
 @pytest.fixture(scope="session")
-def jobtracker_api_container(docker_network, postgres_container):
+def rabbitmq_container(docker_network):
+    """
+    Start a RabbitMQ container for the test session.
+
+    Args:
+        docker_network: Shared Docker network
+
+    Returns:
+        RabbitMqContainer: Running RabbitMQ container
+    """
+    container = RabbitMqContainer(
+        image="rabbitmq:3.13-management",
+        username="jobtracker_test",
+        password="test_password",
+    )
+
+    # Add container to the shared network with a specific alias
+    container.with_network(docker_network)
+    container.with_network_aliases("rabbitmq")
+
+    container.start()
+
+    # Wait for RabbitMQ to be ready
+    time.sleep(3)
+
+    yield container
+
+    container.stop()
+
+
+@pytest.fixture(scope="session")
+def jobtracker_api_container(docker_network, postgres_container, rabbitmq_container):
     """
     Start a JobTracker API container for the test session.
 
     Args:
         docker_network: Shared Docker network
         postgres_container: PostgreSQL container fixture
+        rabbitmq_container: RabbitMQ container fixture
 
     Returns:
         DockerContainer: Running JobTracker API container
@@ -116,16 +146,28 @@ def jobtracker_api_container(docker_network, postgres_container):
         tag="jobtracker-test:latest",
         dockerfile_path="JobTracker/Dockerfile",
     )
-    
+
     # Build the image and get the tag
     built_image = image.__enter__()
-    
+
     try:
         # Create container from the built image
         container = DockerContainer(str(built_image))
         container.with_env("ASPNETCORE_ENVIRONMENT", "Development")
         container.with_env("ASPNETCORE_URLS", "http://+:5000")
         container.with_env("ConnectionStrings__DefaultConnection", connection_string)
+
+        # Configure RabbitMQ connection
+        container.with_env("RabbitMQ__Host", "rabbitmq")
+        container.with_env("RabbitMQ__Port", "5672")
+        container.with_env("RabbitMQ__Username", "jobtracker_test")
+        container.with_env("RabbitMQ__Password", "test_password")
+        container.with_env("RabbitMQ__VirtualHost", "/")
+        container.with_env(
+            "RabbitMQ__Queues__JobApplicationAssignedToAi",
+            "job-application-assigned-to-ai",
+        )
+
         container.with_exposed_ports(5000)
         container.with_bind_ports(5000, None)  # Random host port
 
