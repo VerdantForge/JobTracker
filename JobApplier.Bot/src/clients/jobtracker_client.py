@@ -77,14 +77,11 @@ class ResumeDto(BaseModel):
     user_id: UUID = Field(alias="userId")
     organization_id: UUID = Field(alias="organizationId")
     file_name: str = Field(alias="fileName")
-    storage_path: str = Field(alias="storagePath")
     content_type: str = Field(alias="contentType")
     file_size_bytes: int = Field(alias="fileSizeBytes")
-    hash: str
     is_default: bool = Field(alias="isDefault")
     created_at: datetime = Field(alias="createdAt")
     updated_at: datetime = Field(alias="updatedAt")
-    archived_at: datetime | None = Field(None, alias="archivedAt")
 
     model_config = ConfigDict(populate_by_name=True)
 
