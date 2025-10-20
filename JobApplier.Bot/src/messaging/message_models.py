@@ -18,9 +18,9 @@ class JobApplicationAssignedMessage(BaseModel):
     );
     """
 
-    job_application_id: UUID = Field(alias="jobApplicationId")
-    assigned_to_user_id: UUID = Field(alias="assignedToUserId")
-    assigned_at: datetime = Field(alias="assignedAt")
+    job_application_id: UUID = Field(alias="JobApplicationId")
+    assigned_to_user_id: UUID = Field(alias="AssignedToUserId")
+    assigned_at: datetime = Field(alias="AssignedAt")
 
     class Config:
         """Pydantic configuration."""

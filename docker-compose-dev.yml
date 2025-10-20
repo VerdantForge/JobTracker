@@ -98,7 +98,7 @@ services:
       context: ./FormMocks/JobUpEasyApply
     container_name: jobtracker-formmock
     ports:
-      - "5000:5000"
+      - "8003:8003"
     environment:
       - FLASK_ENV=development
     networks:
