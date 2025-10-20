@@ -189,19 +189,24 @@ class ApplicationConsumer:
                 f"Processing job application assignment: {message.job_application_id}"
             )
 
-            # Process message - get the current event loop and run the async handler
-            loop = asyncio.get_event_loop()
-            future = asyncio.run_coroutine_threadsafe(
-                self.handler.handle_application_assigned(message), loop
-            )
-            # Wait for completion with timeout
-            future.result(timeout=300)  # 5 minute timeout
+            # Process message asynchronously
+            # Create a wrapper coroutine that handles ack/nack
+            async def process_with_ack():
+                try:
+                    await self.handler.handle_application_assigned(message)
+                    # Acknowledge message on success
+                    channel.basic_ack(delivery_tag=method.delivery_tag)
+                    logger.info(
+                        f"Successfully processed and acknowledged message for application {message.job_application_id}"
+                    )
+                except Exception as e:
+                    logger.error(f"Error processing message: {e}", exc_info=True)
+                    # Reject and requeue - processing error, might succeed on retry
+                    channel.basic_nack(delivery_tag=method.delivery_tag, requeue=True)
 
-            # Acknowledge message on success
-            channel.basic_ack(delivery_tag=method.delivery_tag)
-            logger.info(
-                f"Successfully processed and acknowledged message for application {message.job_application_id}"
-            )
+            # Schedule the async processing in the current event loop
+            loop = asyncio.get_event_loop()
+            asyncio.ensure_future(process_with_ack(), loop=loop)
 
         except json.JSONDecodeError as e:
             logger.error(f"Failed to decode message JSON: {e}")
@@ -209,6 +214,6 @@ class ApplicationConsumer:
             channel.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
 
         except Exception as e:
-            logger.error(f"Error processing message: {e}", exc_info=True)
+            logger.error(f"Error in message callback: {e}", exc_info=True)
             # Reject and requeue - processing error, might succeed on retry
             channel.basic_nack(delivery_tag=method.delivery_tag, requeue=True)

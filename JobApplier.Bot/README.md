@@ -48,7 +48,7 @@ RABBITMQ_PASSWORD=guest
 RABBITMQ_QUEUE=job-application-assigned-to-ai
 
 # JobTracker API Configuration
-JOBTRACKER_API_URL=http://localhost:5117
+JOBTRACKER_API_URL=http://localhost:5138
 
 # CandidateRepresenter.Bot Configuration
 CANDIDATE_REPRESENTER_URL=http://localhost:8000
@@ -326,14 +326,14 @@ For testing the complete workflow without making external API calls, use the For
 
 7. **Trigger the workflow**:
    ```bash
-   curl -X PUT http://localhost:5117/api/jobapplications/{id}/assign \
+   curl -X PUT http://localhost:5138/api/jobapplications/{id}/assign \
      -H "Content-Type: application/json" \
      -d '"<ai-user-id>"'
    ```
 
 8. **Verify results**:
    - Check FormMock submissions: `curl http://127.0.0.1:5000/submissions`
-   - Check application status in JobTracker: `curl http://localhost:5117/api/jobapplications/{id}`
+   - Check application status in JobTracker: `curl http://localhost:5138/api/jobapplications/{id}`
 
 ## Error Handling
 

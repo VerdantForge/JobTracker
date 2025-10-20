@@ -97,8 +97,8 @@ class ApplicationHandler:
                 )
 
             # Step 5: Execute application bot (outside client context for long-running operation)
-            # Note: apply_to_job_with_candidate_bot is synchronous
-            history = apply_to_job_with_candidate_bot(
+            # Note: apply_to_job_with_candidate_bot is now async
+            history = await apply_to_job_with_candidate_bot(
                 start_url=application.job_posting.application_link,
                 job_application_id=str(app_id),
                 job_application_type=application_type_name,

@@ -26,7 +26,7 @@ class Settings(BaseSettings):
 
     # JobTracker API Configuration
     jobtracker_api_url: str = Field(
-        default="http://localhost:5117", alias="JOBTRACKER_API_URL"
+        default="http://localhost:5138", alias="JOBTRACKER_API_URL"
     )
     jobtracker_api_timeout: float = Field(default=30.0, alias="JOBTRACKER_API_TIMEOUT")
     jobtracker_api_max_retries: int = Field(
