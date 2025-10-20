@@ -91,6 +91,9 @@ class ApplicationConsumer:
 
     async def _connect_and_consume(self) -> None:
         """Connect to RabbitMQ and start consuming messages."""
+        connection = None
+        channel = None
+
         while not self.should_stop:
             try:
                 logger.info(
@@ -121,7 +124,19 @@ class ApplicationConsumer:
                 )
 
                 logger.info("Waiting for messages. Press CTRL+C to exit.")
-                channel.start_consuming()
+
+                # Consume messages with periodic checks for shutdown
+                while not self.should_stop and channel.is_open:
+                    # Process events for up to 1 second, then check should_stop
+                    connection.process_data_events(time_limit=1)
+                    await asyncio.sleep(0.01)  # Yield control to event loop
+
+                # Clean shutdown
+                if channel.is_open:
+                    channel.stop_consuming()
+
+                logger.info("Stopped consuming messages")
+                break  # Exit the retry loop on clean shutdown
 
             except pika.exceptions.AMQPConnectionError as e:
                 if not self.should_stop:
@@ -129,10 +144,24 @@ class ApplicationConsumer:
                         f"Connection to RabbitMQ failed: {e}. Retrying in 5s..."
                     )
                     await asyncio.sleep(5)
+
+            except KeyboardInterrupt:
+                logger.info("Keyboard interrupt in consumer loop")
+                self.should_stop = True
+                break
+
             except Exception as e:
                 logger.error(f"Unexpected error in consumer loop: {e}", exc_info=True)
                 if not self.should_stop:
                     await asyncio.sleep(5)
+
+            finally:
+                # Clean up connection
+                if connection and connection.is_open:
+                    try:
+                        connection.close()
+                    except Exception as e:
+                        logger.error(f"Error closing connection: {e}")
 
     def _on_message(
         self,
@@ -160,20 +189,19 @@ class ApplicationConsumer:
                 f"Processing job application assignment: {message.job_application_id}"
             )
 
-            # Process message in event loop
-            loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(loop)
-            try:
-                loop.run_until_complete(
-                    self.handler.handle_application_assigned(message)
-                )
-                # Acknowledge message on success
-                channel.basic_ack(delivery_tag=method.delivery_tag)
-                logger.info(
-                    f"Successfully processed and acknowledged message for application {message.job_application_id}"
-                )
-            finally:
-                loop.close()
+            # Process message - get the current event loop and run the async handler
+            loop = asyncio.get_event_loop()
+            future = asyncio.run_coroutine_threadsafe(
+                self.handler.handle_application_assigned(message), loop
+            )
+            # Wait for completion with timeout
+            future.result(timeout=300)  # 5 minute timeout
+
+            # Acknowledge message on success
+            channel.basic_ack(delivery_tag=method.delivery_tag)
+            logger.info(
+                f"Successfully processed and acknowledged message for application {message.job_application_id}"
+            )
 
         except json.JSONDecodeError as e:
             logger.error(f"Failed to decode message JSON: {e}")
