@@ -39,6 +39,7 @@ def check_openai_api_key():
 @pytest.mark.integration
 @pytest.mark.ai
 @pytest.mark.slow
+@pytest.mark.skip(reason="Integration tests with real AI - run manually when needed")
 class TestJobApplierIntegration:
     """
     Integration tests for the complete JobApplier.Bot workflow.

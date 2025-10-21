@@ -13,7 +13,7 @@ from src.tools import create_candidate_question_answer_tool
 load_dotenv()
 
 
-def apply_to_job(
+async def apply_to_job(
     start_url: str,  # URL to start the application
     job_application_id: str,  # id in JobTracker
     job_application_type: str,  # type in JobTracker
@@ -58,12 +58,12 @@ Candidate information to use:
         step_timeout=60 * 2,
     )
 
-    history = agent.run_sync(max_steps=50)
+    history = await agent.run(max_steps=50)
 
     return history
 
 
-def apply_to_job_with_candidate_bot(
+async def apply_to_job_with_candidate_bot(
     start_url: str,
     job_application_id: str,
     job_application_type: str,
@@ -96,7 +96,7 @@ def apply_to_job_with_candidate_bot(
         RuntimeError: If conversation creation or cleanup fails
 
     Example:
-        >>> history = apply_to_job_with_candidate_bot(
+        >>> history = await apply_to_job_with_candidate_bot(
         ...     start_url="https://example.com/apply",
         ...     job_application_id="app-123",
         ...     job_application_type="JobUp EasyApply",
@@ -106,44 +106,25 @@ def apply_to_job_with_candidate_bot(
         ... )
     """
     # Create the tool and cleanup function
-    # Handle both sync and async contexts
-    try:
-        loop = asyncio.get_running_loop()
-        # If we're in an async context, create a task in a separate thread
-        import concurrent.futures
-
-        with concurrent.futures.ThreadPoolExecutor() as pool:
-            tool_func, cleanup_func = pool.submit(
-                lambda: asyncio.run(
-                    create_candidate_question_answer_tool(
-                        job_application_id=job_application_id,
-                        candidate_representer_url=candidate_representer_url,
-                    )
-                )
-            ).result()
-    except RuntimeError:
-        # No running event loop, use asyncio.run() directly
-        tool_func, cleanup_func = asyncio.run(
-            create_candidate_question_answer_tool(
-                job_application_id=job_application_id,
-                candidate_representer_url=candidate_representer_url,
-            )
-        )
+    tool_func, cleanup_func = await create_candidate_question_answer_tool(
+        job_application_id=job_application_id,
+        candidate_representer_url=candidate_representer_url,
+    )
 
     # Register with browser-use
     tools = Tools()
     tools.action("candidate_question_answer_tool")(tool_func)
 
     try:
-        # Run the application
-        history = apply_to_job(
-            start_url=start_url,
-            job_application_id=job_application_id,
-            job_application_type=job_application_type,
-            applicant_details=applicant_details,
-            cv_path=cv_path,
-            motivation_letter_path=motivation_letter_path,
-            tools=tools,
+        # Directly await the async apply_to_job function
+        history = await apply_to_job(
+            start_url,
+            job_application_id,
+            job_application_type,
+            applicant_details,
+            cv_path,
+            motivation_letter_path,
+            tools,
         )
         return history
     finally:

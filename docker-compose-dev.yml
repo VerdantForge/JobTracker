@@ -92,6 +92,18 @@ services:
     networks:
       - jobtracker-network
 
+  # FormMock - JobUp EasyApply Mock for Testing
+  formmock:
+    build:
+      context: ./FormMocks/JobUpEasyApply
+    container_name: jobtracker-formmock
+    ports:
+      - "8003:8003"
+    environment:
+      - FLASK_ENV=development
+    networks:
+      - jobtracker-network
+
 volumes:
   postgres_data:
   minio_data:
