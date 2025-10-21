@@ -394,6 +394,152 @@ class TestAsyncInfrastructure:
         assert handler._get_application_type_name(None) == "Generic Form"
         assert handler._get_application_type_name(999) == "Generic Form"
 
+    @pytest.mark.asyncio
+    async def test_handler_reassigns_on_bot_failure(self):
+        """
+        Test that handler reassigns to human when bot fails to complete application.
+        """
+        app_id = UUID("12345678-1234-5678-9abc-123456789012")
+        user_id = UUID("87654321-4321-8765-cba9-876543210987")
+
+        # Create a message
+        message = JobApplicationAssignedMessage(
+            job_application_id=app_id,
+            assigned_to_user_id=user_id,
+            assigned_at="2025-10-21T06:00:00Z",
+        )
+
+        # Mock the JobTracker client
+        with patch("src.handlers.application_handler.JobTrackerClient") as MockClient:
+            mock_client_instance = AsyncMock()
+            MockClient.return_value = mock_client_instance
+
+            # Setup context manager
+            mock_client_instance.__aenter__.return_value = mock_client_instance
+            mock_client_instance.__aexit__.return_value = None
+
+            # Mock application data
+            mock_application = MagicMock()
+            mock_application.job_posting = MagicMock()
+            mock_application.job_posting.application_link = "http://example.com/apply"
+            mock_application.job_posting.application_type = 1
+            mock_application.applicant_user = MagicMock()
+            mock_application.applicant_user.display_name = "Test User"
+            mock_application.applicant_user.profile_values = "Test values"
+            mock_application.applicant_user_id = user_id
+            mock_application.resume_id = uuid4()
+
+            mock_client_instance.get_job_application.return_value = mock_application
+
+            # Mock resume download
+            mock_client_instance.download_resume = AsyncMock()
+
+            # Mock the browser automation to return failed history
+            with patch(
+                "src.handlers.application_handler.apply_to_job_with_candidate_bot"
+            ) as mock_apply:
+                # Create a mock history that indicates failure
+                mock_history = MagicMock(spec=AgentHistoryList)
+                mock_history.is_successful.return_value = False  # Bot failed
+                mock_apply.return_value = mock_history
+
+                # Create handler and process message
+                handler = ApplicationHandler()
+                await handler.handle_application_assigned(message)
+
+                # Verify the flow up to browser automation
+                mock_client_instance.update_status.assert_any_call(app_id, status=1)
+                mock_client_instance.get_job_application.assert_called_once_with(app_id)
+                mock_client_instance.download_resume.assert_called_once()
+                mock_apply.assert_called_once()
+
+                # Verify that application was reassigned (not marked as submitted)
+                mock_client_instance.assign_application.assert_called_once_with(
+                    app_id, user_id
+                )
+                # Should call update_status at least twice (initial + reassign)
+                assert mock_client_instance.update_status.call_count >= 2
+
+                # Verify note about bot failure was added
+                mock_client_instance.add_note.assert_called()
+                note_calls = mock_client_instance.add_note.call_args_list
+                assert any(
+                    "failed to submit" in str(call).lower() for call in note_calls
+                ), "Should add note about bot failure"
+
+    @pytest.mark.asyncio
+    async def test_handler_reassigns_on_bot_incomplete(self):
+        """
+        Test that handler reassigns to human when bot doesn't complete (returns None).
+        """
+        app_id = UUID("12345678-1234-5678-9abc-123456789012")
+        user_id = UUID("87654321-4321-8765-cba9-876543210987")
+
+        # Create a message
+        message = JobApplicationAssignedMessage(
+            job_application_id=app_id,
+            assigned_to_user_id=user_id,
+            assigned_at="2025-10-21T06:00:00Z",
+        )
+
+        # Mock the JobTracker client
+        with patch("src.handlers.application_handler.JobTrackerClient") as MockClient:
+            mock_client_instance = AsyncMock()
+            MockClient.return_value = mock_client_instance
+
+            # Setup context manager
+            mock_client_instance.__aenter__.return_value = mock_client_instance
+            mock_client_instance.__aexit__.return_value = None
+
+            # Mock application data
+            mock_application = MagicMock()
+            mock_application.job_posting = MagicMock()
+            mock_application.job_posting.application_link = "http://example.com/apply"
+            mock_application.job_posting.application_type = 1
+            mock_application.applicant_user = MagicMock()
+            mock_application.applicant_user.display_name = "Test User"
+            mock_application.applicant_user.profile_values = "Test values"
+            mock_application.applicant_user_id = user_id
+            mock_application.resume_id = uuid4()
+
+            mock_client_instance.get_job_application.return_value = mock_application
+
+            # Mock resume download
+            mock_client_instance.download_resume = AsyncMock()
+
+            # Mock the browser automation to return incomplete history
+            with patch(
+                "src.handlers.application_handler.apply_to_job_with_candidate_bot"
+            ) as mock_apply:
+                # Create a mock history that indicates incomplete
+                mock_history = MagicMock(spec=AgentHistoryList)
+                mock_history.is_successful.return_value = None  # Bot didn't complete
+                mock_apply.return_value = mock_history
+
+                # Create handler and process message
+                handler = ApplicationHandler()
+                await handler.handle_application_assigned(message)
+
+                # Verify the flow up to browser automation
+                mock_client_instance.update_status.assert_any_call(app_id, status=1)
+                mock_client_instance.get_job_application.assert_called_once_with(app_id)
+                mock_client_instance.download_resume.assert_called_once()
+                mock_apply.assert_called_once()
+
+                # Verify that application was reassigned (not marked as submitted)
+                mock_client_instance.assign_application.assert_called_once_with(
+                    app_id, user_id
+                )
+                # Should call update_status at least twice (initial + reassign)
+                assert mock_client_instance.update_status.call_count >= 2
+
+                # Verify note about bot not completing was added
+                mock_client_instance.add_note.assert_called()
+                note_calls = mock_client_instance.add_note.call_args_list
+                assert any(
+                    "did not complete" in str(call).lower() for call in note_calls
+                ), "Should add note about bot not completing"
+
 
 @pytest.mark.integration
 @pytest.mark.slow

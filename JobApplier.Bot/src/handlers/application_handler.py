@@ -110,15 +110,36 @@ class ApplicationHandler:
 
             logger.info(f"Application bot completed for {app_id}")
 
-            # Step 6a: Update status to Submitted on success
-            async with self.jobtracker_client as client:
-                logger.info(f"Updating status to Submitted for application {app_id}")
-                await client.update_status(app_id, status=2)  # 2 = Submitted
-                await client.add_note(
-                    app_id, "Application submitted successfully by AI bot"
-                )
+            # Step 6: Check success status and update accordingly
+            success_status = history.is_successful()
 
-            logger.info(f"Successfully processed application {app_id}")
+            async with self.jobtracker_client as client:
+                if success_status is True:
+                    # Step 6a: Update status to Submitted on success
+                    logger.info(
+                        f"Updating status to Submitted for application {app_id}"
+                    )
+                    await client.update_status(app_id, status=2)  # 2 = Submitted
+                    await client.add_note(
+                        app_id, "Application submitted successfully by AI bot"
+                    )
+                    logger.info(f"Successfully processed application {app_id}")
+                elif success_status is False:
+                    # Step 6b: Bot completed but failed - reassign to human
+                    error_msg = "Bot completed but failed to submit application"
+                    logger.warning(f"{error_msg} for application {app_id}")
+                    await self._reassign_to_human(
+                        client, app_id, application.applicant_user_id, error_msg
+                    )
+                    return
+                else:  # success_status is None
+                    # Step 6c: Bot didn't complete - reassign to human
+                    error_msg = "Bot did not complete the application process"
+                    logger.warning(f"{error_msg} for application {app_id}")
+                    await self._reassign_to_human(
+                        client, app_id, application.applicant_user_id, error_msg
+                    )
+                    return
 
         except Exception as e:
             # Step 6b: On failure, reassign to human
