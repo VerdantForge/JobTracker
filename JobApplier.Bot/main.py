@@ -13,7 +13,7 @@ from src.tools import create_candidate_question_answer_tool
 load_dotenv()
 
 
-def apply_to_job(
+async def apply_to_job(
     start_url: str,  # URL to start the application
     job_application_id: str,  # id in JobTracker
     job_application_type: str,  # type in JobTracker
@@ -58,7 +58,7 @@ Candidate information to use:
         step_timeout=60 * 2,
     )
 
-    history = agent.run_sync(max_steps=50)
+    history = await agent.run(max_steps=50)
 
     return history
 
@@ -116,11 +116,8 @@ async def apply_to_job_with_candidate_bot(
     tools.action("candidate_question_answer_tool")(tool_func)
 
     try:
-        # Run the application in a thread pool since agent.run_sync is blocking
-        loop = asyncio.get_event_loop()
-        history = await loop.run_in_executor(
-            None,
-            apply_to_job,
+        # Directly await the async apply_to_job function
+        history = await apply_to_job(
             start_url,
             job_application_id,
             job_application_type,
