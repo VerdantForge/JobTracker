@@ -7,10 +7,7 @@ public record UserDto(
     string DisplayName,
     UserType Type,
     bool Active,
-    string? ProfileValues,
-    string? ProfileSkillsAndStrengths,
-    string? ProfileIndustriesAndRoles,
-    string? ProfileCareerAmbitions,
+    string? UserDescription,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     DateTimeOffset? ArchivedAt
@@ -20,18 +17,12 @@ public record CreateUserDto(
     string DisplayName,
     UserType Type = UserType.Human,
     bool Active = true,
-    string? ProfileValues = null,
-    string? ProfileSkillsAndStrengths = null,
-    string? ProfileIndustriesAndRoles = null,
-    string? ProfileCareerAmbitions = null
+    string? UserDescription = null
 );
 
 public record UpdateUserDto(
     string? DisplayName = null,
     UserType? Type = null,
     bool? Active = null,
-    string? ProfileValues = null,
-    string? ProfileSkillsAndStrengths = null,
-    string? ProfileIndustriesAndRoles = null,
-    string? ProfileCareerAmbitions = null
+    string? UserDescription = null
 );
