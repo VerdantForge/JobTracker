@@ -22,7 +22,7 @@ from src.clients.jobtracker_client import (
 
 
 @pytest.fixture
-def mock_job_application():
+def mock_job_application(mock_user):
     """Mock job application data."""
     company = CompanyDto(
         id=UUID("33333333-3333-3333-3333-333333333333"),
@@ -53,6 +53,7 @@ def mock_job_application():
         title="Application for Business Development Manager",
         status=0,  # Draft status
         job_posting=job_posting,
+        applicant_user=mock_user,
         created_at="2024-01-01T00:00:00Z",
         updated_at="2024-01-01T00:00:00Z",
     )
@@ -66,10 +67,10 @@ def mock_user():
         display_name="Test User",
         type=0,  # Human type
         active=True,
-        profile_career_ambitions="I want to drive business growth for innovative companies, help organizations break into new markets and create products people genuinely want. I want to grow as a Business Development Manager who can guide and inspire a small team to success.",
-        profile_values="I believe in authenticity and being true to myself, in empowering autonomy so people can take ownership of their work, in fostering healthy competition in a sportsmanlike way, in respecting different viewpoints while finding common ground, and in meeting people where they are rather than wishing them to be something else.",
-        profile_skills_and_strengths="My core strengths are relationship building, cross-cultural communication, deep product understanding, data analysis, adaptability, and a constant thirst for knowledge. I am developing skills in market research, sales strategy, and negotiation.",
-        profile_industries_and_roles="I am drawn to technical sectors with B2B sales cycles, especially in private and competitive markets. I seek a fast-paced, innovative, client-focused environment. My preferred role is Business Development Manager (or similar partnerships or growth positions) where I can interact directly with clients, take responsibility for financial modeling of offers, and collaborate with product teams by giving them feedback on how their ideas are perceived in the market.",
+        user_description="""values: I believe in authenticity and being true to myself, in empowering autonomy so people can take ownership of their work, in fostering healthy competition in a sportsmanlike way, in respecting different viewpoints while finding common ground, and in meeting people where they are rather than wishing them to be something else.
+skills_and_strengths: My core strengths are relationship building, cross-cultural communication, deep product understanding, data analysis, adaptability, and a constant thirst for knowledge. I am developing skills in market research, sales strategy, and negotiation.
+industries_and_roles: I am drawn to technical sectors with B2B sales cycles, especially in private and competitive markets. I seek a fast-paced, innovative, client-focused environment. My preferred role is Business Development Manager (or similar partnerships or growth positions) where I can interact directly with clients, take responsibility for financial modeling of offers, and collaborate with product teams by giving them feedback on how their ideas are perceived in the market.
+career_ambitions: I want to drive business growth for innovative companies, help organizations break into new markets and create products people genuinely want. I want to grow as a Business Development Manager who can guide and inspire a small team to success.""",
         created_at="2024-01-01T00:00:00Z",
         updated_at="2024-01-01T00:00:00Z",
     )
@@ -142,7 +143,9 @@ async def test_agent_exact_recall(
         "src.tools.question_examples_tool.JobTrackerClient"
     ) as mock_questions_client, patch(
         "src.tools.application_context_tool.JobTrackerClient"
-    ) as mock_app_client:
+    ) as mock_app_client, patch(
+        "src.tools.user_profile_tool.JobTrackerClient"
+    ) as mock_user_profile_client:
         # Setup mock client for question examples
         mock_questions_instance = AsyncMock()
         mock_questions_instance.get_job_application.return_value = mock_job_application
@@ -159,6 +162,15 @@ async def test_agent_exact_recall(
         mock_app_instance.__aenter__.return_value = mock_app_instance
         mock_app_instance.__aexit__.return_value = None
         mock_app_client.return_value = mock_app_instance
+
+        # Setup mock client for user profile
+        mock_user_profile_instance = AsyncMock()
+        mock_user_profile_instance.get_job_application.return_value = (
+            mock_job_application
+        )
+        mock_user_profile_instance.__aenter__.return_value = mock_user_profile_instance
+        mock_user_profile_instance.__aexit__.return_value = None
+        mock_user_profile_client.return_value = mock_user_profile_instance
 
         # Create agent
         agent = CandidateRepresenterAgent(
@@ -191,7 +203,9 @@ async def test_agent_reformulation(
         "src.tools.question_examples_tool.JobTrackerClient"
     ) as mock_questions_client, patch(
         "src.tools.application_context_tool.JobTrackerClient"
-    ) as mock_app_client:
+    ) as mock_app_client, patch(
+        "src.tools.user_profile_tool.JobTrackerClient"
+    ) as mock_user_profile_client:
         # Setup mock client for question examples
         mock_questions_instance = AsyncMock()
         mock_questions_instance.get_job_application.return_value = mock_job_application
@@ -208,6 +222,15 @@ async def test_agent_reformulation(
         mock_app_instance.__aenter__.return_value = mock_app_instance
         mock_app_instance.__aexit__.return_value = None
         mock_app_client.return_value = mock_app_instance
+
+        # Setup mock client for user profile
+        mock_user_profile_instance = AsyncMock()
+        mock_user_profile_instance.get_job_application.return_value = (
+            mock_job_application
+        )
+        mock_user_profile_instance.__aenter__.return_value = mock_user_profile_instance
+        mock_user_profile_instance.__aexit__.return_value = None
+        mock_user_profile_client.return_value = mock_user_profile_instance
 
         # Create agent
         agent = CandidateRepresenterAgent(
@@ -240,7 +263,9 @@ async def test_agent_conversation_memory(
         "src.tools.question_examples_tool.JobTrackerClient"
     ) as mock_questions_client, patch(
         "src.tools.application_context_tool.JobTrackerClient"
-    ) as mock_app_client:
+    ) as mock_app_client, patch(
+        "src.tools.user_profile_tool.JobTrackerClient"
+    ) as mock_user_profile_client:
         # Setup mock client for question examples
         mock_questions_instance = AsyncMock()
         mock_questions_instance.get_job_application.return_value = mock_job_application
@@ -257,6 +282,15 @@ async def test_agent_conversation_memory(
         mock_app_instance.__aenter__.return_value = mock_app_instance
         mock_app_instance.__aexit__.return_value = None
         mock_app_client.return_value = mock_app_instance
+
+        # Setup mock client for user profile
+        mock_user_profile_instance = AsyncMock()
+        mock_user_profile_instance.get_job_application.return_value = (
+            mock_job_application
+        )
+        mock_user_profile_instance.__aenter__.return_value = mock_user_profile_instance
+        mock_user_profile_instance.__aexit__.return_value = None
+        mock_user_profile_client.return_value = mock_user_profile_instance
 
         # Create agent
         agent = CandidateRepresenterAgent(

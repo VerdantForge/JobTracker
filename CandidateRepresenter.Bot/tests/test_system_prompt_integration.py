@@ -8,18 +8,12 @@ from src.agent.prompts import build_system_prompt
 def test_system_prompt_includes_job_context():
     """Test that the system prompt includes current job application context."""
     # Sample data
-    career_ambitions = "Lead innovative software teams"
-    values = "Integrity, collaboration, excellence"
-    skills = "Python, architecture, leadership"
-    industries = "SaaS, B2B technology"
-    examples_yaml = """
-user_profile:
-  career_ambitions: Lead innovative software teams
-  values: Integrity, collaboration, excellence
-  skills_and_strengths: Python, architecture, leadership
-  industries_and_roles: SaaS, B2B technology
-interview_examples: []
-"""
+    user_profile_yaml = """values: Integrity, collaboration, excellence
+skills_and_strengths: Python, architecture, leadership
+industries_and_roles: SaaS, B2B technology
+career_ambitions: Lead innovative software teams"""
+
+    examples_yaml = """interview_examples: []"""
 
     # Job context data
     job_title = "Senior Software Engineer"
@@ -31,10 +25,7 @@ interview_examples: []
 
     # Build system prompt
     prompt = build_system_prompt(
-        career_ambitions=career_ambitions,
-        values=values,
-        skills_and_strengths=skills,
-        industries_and_roles=industries,
+        user_profile_yaml=user_profile_yaml,
         question_examples_yaml=examples_yaml,
         job_title=job_title,
         job_description=job_description,
@@ -54,10 +45,10 @@ interview_examples: []
     assert job_requirements in prompt
 
     # Verify user profile is still present
-    assert career_ambitions in prompt
-    assert values in prompt
-    assert skills in prompt
-    assert industries in prompt
+    assert "Lead innovative software teams" in prompt
+    assert "Integrity, collaboration, excellence" in prompt
+    assert "Python, architecture, leadership" in prompt
+    assert "SaaS, B2B technology" in prompt
 
     # Verify examples section is present
     assert examples_yaml in prompt
@@ -71,10 +62,11 @@ interview_examples: []
 
 def test_system_prompt_handles_missing_optional_fields():
     """Test that system prompt gracefully handles missing optional fields."""
-    career_ambitions = "Grow professionally"
-    values = "Honesty"
-    skills = "Python"
-    industries = "Tech"
+    user_profile_yaml = """values: Honesty
+skills_and_strengths: Python
+industries_and_roles: Tech
+career_ambitions: Grow professionally"""
+
     examples_yaml = "interview_examples: []"
 
     job_title = "Developer"
@@ -86,10 +78,7 @@ def test_system_prompt_handles_missing_optional_fields():
 
     # Should not raise an error
     prompt = build_system_prompt(
-        career_ambitions=career_ambitions,
-        values=values,
-        skills_and_strengths=skills,
-        industries_and_roles=industries,
+        user_profile_yaml=user_profile_yaml,
         question_examples_yaml=examples_yaml,
         job_title=job_title,
         job_description=job_description,
@@ -115,11 +104,13 @@ def test_system_prompt_handles_missing_optional_fields():
 
 def test_system_prompt_structure():
     """Test that system prompt has the expected structure and ordering."""
+    user_profile_yaml = """values: Test
+skills_and_strengths: Test
+industries_and_roles: Test
+career_ambitions: Test"""
+
     prompt = build_system_prompt(
-        career_ambitions="Test",
-        values="Test",
-        skills_and_strengths="Test",
-        industries_and_roles="Test",
+        user_profile_yaml=user_profile_yaml,
         question_examples_yaml="examples: []",
         job_title="Position",
         job_description="Description",

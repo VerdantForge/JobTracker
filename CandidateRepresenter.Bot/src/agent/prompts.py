@@ -2,10 +2,7 @@
 
 
 def build_system_prompt(
-    career_ambitions: str,
-    values: str,
-    skills_and_strengths: str,
-    industries_and_roles: str,
+    user_profile_yaml: str,
     question_examples_yaml: str,
     job_title: str,
     job_description: str,
@@ -17,10 +14,7 @@ def build_system_prompt(
     """Build the system prompt with user profile, current job context, and Q&A examples.
 
     Args:
-        career_ambitions: User's career ambitions from profile
-        values: User's values from profile
-        skills_and_strengths: User's skills and strengths from profile
-        industries_and_roles: User's industry and role preferences from profile
+        user_profile_yaml: YAML-formatted user profile (values, skills, career ambitions, etc.)
         question_examples_yaml: YAML-formatted Q&A examples
         job_title: Title of the current job position
         job_description: Description of the current job position
@@ -58,13 +52,7 @@ Description:
 
 My Profile:
 
-Career Ambitions: {career_ambitions}
-
-Values: {values}
-
-Skills and Strengths: {skills_and_strengths}
-
-Industries and Roles of Interest: {industries_and_roles}
+{user_profile_yaml}
 
 Audience and Style: You are writing for recruiters, hiring managers, and professional peers in technical B2B industries. I want to be perceived as authentic, thoughtful, confident, and ambitious. The style should reflect my natural writing voice — direct, reflective, and genuine — rather than corporate jargon.
 

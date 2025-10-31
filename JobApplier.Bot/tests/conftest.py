@@ -362,26 +362,24 @@ async def test_user(jobtracker_api_url, test_organization):
                 "displayName": "John Doe",
                 "type": 0,  # Human
                 "active": True,
-                "profileCareerAmbitions": (
+                "userDescription": (
+                    "# Career Ambitions\n"
                     "I want to drive business growth for innovative companies, "
                     "help organizations break into new markets and create products "
                     "people genuinely want. I want to grow as a Business Development "
-                    "Manager who can guide and inspire a small team to success."
-                ),
-                "profileValues": (
+                    "Manager who can guide and inspire a small team to success.\n\n"
+                    "# Values\n"
                     "I believe in authenticity and being true to myself, in empowering "
                     "autonomy so people can take ownership of their work, in fostering "
                     "healthy competition in a sportsmanlike way, in respecting different "
                     "viewpoints while finding common ground, and in meeting people where "
-                    "they are rather than wishing them to be something else."
-                ),
-                "profileSkillsAndStrengths": (
+                    "they are rather than wishing them to be something else.\n\n"
+                    "# Skills and Strengths\n"
                     "My core strengths are relationship building, cross-cultural communication, "
                     "deep product understanding, data analysis, adaptability, and a constant "
                     "thirst for knowledge. I am developing skills in market research, sales "
-                    "strategy, and negotiation."
-                ),
-                "profileIndustriesAndRoles": (
+                    "strategy, and negotiation.\n\n"
+                    "# Industries and Roles\n"
                     "I am drawn to technical sectors with B2B sales cycles, especially in "
                     "private and competitive markets. I seek a fast-paced, innovative, "
                     "client-focused environment. My preferred role is Business Development "

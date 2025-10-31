@@ -208,26 +208,17 @@ class ApplicationHandler:
             application: JobApplicationDto with loaded applicant user
 
         Returns:
-            Dictionary with applicant details
+            Dictionary with applicant details including raw YAML profile
         """
         user = application.applicant_user
         details = {
             "name": user.display_name,
-            # Additional fields can be extracted from user profile fields
         }
 
-        # Parse profile fields if available
-        if user.profile_values:
-            details["profile_values"] = user.profile_values
-
-        if user.profile_skills_and_strengths:
-            details["skills"] = user.profile_skills_and_strengths
-
-        if user.profile_industries_and_roles:
-            details["industries_and_roles"] = user.profile_industries_and_roles
-
-        if user.profile_career_ambitions:
-            details["career_ambitions"] = user.profile_career_ambitions
+        # Include user description as-is (YAML format)
+        # The consuming bot can use this directly in prompts without parsing
+        if user.user_description:
+            details["user_profile"] = user.user_description
 
         return details
 

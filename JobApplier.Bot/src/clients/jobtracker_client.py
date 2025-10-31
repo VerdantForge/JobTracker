@@ -22,14 +22,7 @@ class UserDto(BaseModel):
     display_name: str = Field(alias="displayName")
     type: int
     active: bool
-    profile_values: str | None = Field(None, alias="profileValues")
-    profile_skills_and_strengths: str | None = Field(
-        None, alias="profileSkillsAndStrengths"
-    )
-    profile_industries_and_roles: str | None = Field(
-        None, alias="profileIndustriesAndRoles"
-    )
-    profile_career_ambitions: str | None = Field(None, alias="profileCareerAmbitions")
+    user_description: str | None = Field(None, alias="userDescription")
     created_at: datetime = Field(alias="createdAt")
     updated_at: datetime = Field(alias="updatedAt")
     archived_at: datetime | None = Field(None, alias="archivedAt")

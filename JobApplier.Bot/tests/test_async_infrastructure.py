@@ -354,30 +354,31 @@ class TestAsyncInfrastructure:
         """
         handler = ApplicationHandler()
 
-        # Create mock application with user profile
+        # Create mock application with consolidated user description
         mock_application = MagicMock()
         mock_application.applicant_user = MagicMock()
         mock_application.applicant_user.display_name = "John Doe"
-        mock_application.applicant_user.profile_values = "Authenticity, teamwork"
-        mock_application.applicant_user.profile_skills_and_strengths = (
-            "Communication, analysis"
-        )
-        mock_application.applicant_user.profile_industries_and_roles = (
+        mock_application.applicant_user.user_description = (
+            "# Career Ambitions\n"
+            "Lead a team, drive growth\n\n"
+            "# Values\n"
+            "Authenticity, teamwork\n\n"
+            "# Skills and Strengths\n"
+            "Communication, analysis\n\n"
+            "# Industries and Roles\n"
             "B2B sales, technology"
-        )
-        mock_application.applicant_user.profile_career_ambitions = (
-            "Lead a team, drive growth"
         )
 
         # Extract details
         details = handler._extract_applicant_details(mock_application)
 
-        # Verify all fields are extracted
+        # Verify fields are extracted correctly
         assert details["name"] == "John Doe"
-        assert details["profile_values"] == "Authenticity, teamwork"
-        assert details["skills"] == "Communication, analysis"
-        assert details["industries_and_roles"] == "B2B sales, technology"
-        assert details["career_ambitions"] == "Lead a team, drive growth"
+        assert "user_profile" in details
+        assert "Career Ambitions" in details["user_profile"]
+        assert "Lead a team, drive growth" in details["user_profile"]
+        assert "Values" in details["user_profile"]
+        assert "Authenticity, teamwork" in details["user_profile"]
 
     @pytest.mark.asyncio
     async def test_application_type_name_mapping(self):

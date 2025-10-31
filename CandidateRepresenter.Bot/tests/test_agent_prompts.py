@@ -7,10 +7,11 @@ from src.agent.prompts import build_system_prompt
 def test_build_system_prompt_includes_all_sections():
     """Test that the system prompt includes all required sections."""
     # Arrange
-    career_ambitions = "Drive business growth for innovative companies"
-    values = "Authenticity and empowering autonomy"
-    skills = "Relationship building and cross-cultural communication"
-    industries = "Technical B2B sectors"
+    user_profile_yaml = """values: Authenticity and empowering autonomy
+skills_and_strengths: Relationship building and cross-cultural communication
+industries_and_roles: Technical B2B sectors
+career_ambitions: Drive business growth for innovative companies"""
+
     examples_yaml = """
 interview_examples:
   - company:
@@ -22,10 +23,7 @@ interview_examples:
 
     # Act
     prompt = build_system_prompt(
-        career_ambitions=career_ambitions,
-        values=values,
-        skills_and_strengths=skills,
-        industries_and_roles=industries,
+        user_profile_yaml=user_profile_yaml,
         question_examples_yaml=examples_yaml,
         job_title="Senior Software Engineer",
         job_description="Build amazing products",
@@ -37,10 +35,10 @@ interview_examples:
 
     # Assert
     assert "Your task is to help me write posts" in prompt
-    assert career_ambitions in prompt
-    assert values in prompt
-    assert skills in prompt
-    assert industries in prompt
+    assert "Drive business growth for innovative companies" in prompt
+    assert "Authenticity and empowering autonomy" in prompt
+    assert "Relationship building and cross-cultural communication" in prompt
+    assert "Technical B2B sectors" in prompt
     assert examples_yaml in prompt
     assert "Audience and Style:" in prompt
     assert "Constraints:" in prompt
@@ -49,14 +47,16 @@ interview_examples:
 def test_build_system_prompt_includes_guidance_on_examples():
     """Test that the prompt includes guidance on using examples."""
     # Arrange
+    user_profile_yaml = """values: test
+skills_and_strengths: test
+industries_and_roles: test
+career_ambitions: test"""
+
     examples_yaml = "test_examples"
 
     # Act
     prompt = build_system_prompt(
-        career_ambitions="test",
-        values="test",
-        skills_and_strengths="test",
-        industries_and_roles="test",
+        user_profile_yaml=user_profile_yaml,
         question_examples_yaml=examples_yaml,
         job_title="Test Job",
         job_description="Test description",
@@ -74,14 +74,16 @@ def test_build_system_prompt_includes_guidance_on_examples():
 def test_build_system_prompt_enforces_constraints():
     """Test that the prompt includes constraint instructions."""
     # Arrange
+    user_profile_yaml = """values: test
+skills_and_strengths: test
+industries_and_roles: test
+career_ambitions: test"""
+
     examples_yaml = "test"
 
     # Act
     prompt = build_system_prompt(
-        career_ambitions="test",
-        values="test",
-        skills_and_strengths="test",
-        industries_and_roles="test",
+        user_profile_yaml=user_profile_yaml,
         question_examples_yaml=examples_yaml,
         job_title="Test Job",
         job_description="Test description",
@@ -100,14 +102,12 @@ def test_build_system_prompt_enforces_constraints():
 def test_build_system_prompt_with_empty_fields():
     """Test that the prompt handles empty profile fields gracefully."""
     # Arrange
+    user_profile_yaml = ""  # Empty profile
     examples_yaml = "examples"
 
     # Act
     prompt = build_system_prompt(
-        career_ambitions="",
-        values="",
-        skills_and_strengths="",
-        industries_and_roles="",
+        user_profile_yaml=user_profile_yaml,
         question_examples_yaml=examples_yaml,
         job_title="Test Job",
         job_description="Test description",
@@ -117,8 +117,7 @@ def test_build_system_prompt_with_empty_fields():
         company_website="",
     )
 
-    # Assert - Should still have the structure
-    assert "Career Ambitions:" in prompt
-    assert "Values:" in prompt
-    assert "Skills and Strengths:" in prompt
-    assert "Industries and Roles of Interest:" in prompt
+    # Assert - Should still have the structure and not crash
+    assert "My Profile:" in prompt
+    assert "Test Job" in prompt
+    assert "Test Company" in prompt
