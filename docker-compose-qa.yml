@@ -186,19 +186,26 @@ services:
   job-ingestor:
     build:
       context: ./JobIngestor.JobUp
-      dockerfile: Dockerfile
-    container_name: job-ingestor
+    container_name: jobtracker-job-ingestor
     depends_on:
-      - jobtracker-api
+      postgres:
+        condition: service_healthy
+      jobtracker-api:
+        condition: service_healthy
     environment:
+      - TZ=Europe/Zurich
+      - PYTHONUNBUFFERED=1
       - JOBTRACKER_API_URL=http://jobtracker-api:5000
+    volumes:
+      - ./JobIngestor.JobUp/config.yml:/app/config.yml:ro
+      - job_ingestor_data:/app/scraped_data
     networks:
       - jobtracker-network
-    # Run as on-demand service, can be started manually
-    profiles:
-      - tools
+    restart: unless-stopped
+    # Note: Healthcheck requires curl in the container, which we haven't added yet
+    # You can add this once health check endpoint is implemented
 
-  # FormMocks (Python Flask)
+    # FormMocks (Python Flask)
   formmock:
     build:
       context: ./FormMocks/JobUpEasyApply
@@ -219,6 +226,7 @@ volumes:
   postgres_data:
   minio_data:
   rabbitmq_data:
+  job_ingestor_data:
 
 
 networks:
