@@ -21,6 +21,9 @@ WORKDIR /app
 EXPOSE 5000
 EXPOSE 5001
 
+# for health checks
+RUN apt-get update && apt-get install -y curl
+
 # Copy published app
 COPY --from=publish /app/publish .
 
