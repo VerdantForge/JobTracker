@@ -1,4 +1,4 @@
-# Use Python 3.12 base image (requirements.txt compatible)
+# Use Python 3.12 base image with uv
 FROM python:3.12-slim
 
 WORKDIR /app
@@ -6,13 +6,17 @@ WORKDIR /app
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
     gcc \
+    curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy requirements file
-COPY requirements.txt ./
+# Install uv
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+# Copy project configuration files
+COPY pyproject.toml uv.lock ./
 
 # Install dependencies
-RUN pip install --no-cache-dir -r requirements.txt
+RUN uv sync --frozen --no-dev
 
 # Copy application code
 COPY . .
@@ -24,4 +28,4 @@ RUN mkdir -p scraped_data
 ENV PYTHONUNBUFFERED=1
 
 # Default command (can be overridden)
-CMD ["python", "orchestrator.py"]
+CMD ["uv", "run", "python", "orchestrator.py"]

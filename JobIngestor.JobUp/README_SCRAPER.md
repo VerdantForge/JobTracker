@@ -29,14 +29,11 @@ A Python scraper suite for extracting job postings from JobUp.ch. Includes ID sc
 
 1. **Setup Environment:**
    ```bash
-   # Activate virtual environment
-   .\.venv\Scripts\Activate.ps1
-   
    # Navigate to scraper directory
    cd JobIngestor.JobUp
    
-   # Install dependencies
-   pip install -r requirements.txt
+   # Install dependencies (uv will automatically create and manage the virtual environment)
+   uv sync
    ```
 
 2. **Configure Search URLs:**
@@ -50,15 +47,15 @@ A Python scraper suite for extracting job postings from JobUp.ch. Includes ID sc
 3. **Run Complete Scraping:**
    ```bash
    # Basic usage (uses config.yml)
-   python orchestrator.py
+   uv run python orchestrator.py
    
    # With custom settings
-   python orchestrator.py --config my_config.yml --delay 2.0 --output my_data
+   uv run python orchestrator.py --config my_config.yml --delay 2.0 --output my_data
    ```
 
 4. **Try the Demo:**
    ```bash
-   python demo.py
+   uv run python demo.py
    ```
 
 ## Files and Structure
@@ -67,7 +64,7 @@ A Python scraper suite for extracting job postings from JobUp.ch. Includes ID sc
 - `id_scraper.py` - Extracts job detail URLs from search result pages
 - `detail_scraper.py` - Extracts structured data from individual job pages
 - `config.yml` - Configuration file with search URLs
-- `requirements.txt` - Python dependencies
+- `pyproject.toml` - Python project configuration and dependencies (managed by uv)
 - `demo.py` - Demonstration script showing usage examples
 - `test_config.yml` - Small test configuration for demos
 - `README_SCRAPER.md` - This documentation
@@ -87,14 +84,15 @@ scraped_data/
 
 ## Requirements
 
-- Python 3.7+
+- Python 3.12+
+- uv (for dependency management)
 - BeautifulSoup4
 - Requests
 - PyYAML (for config)
 - LXML (for HTML parsing)
 - pytest (for testing)
 
-See `requirements.txt` for specific versions.
+Dependencies are managed via `pyproject.toml` and installed with `uv sync`.
 
 ## Usage
 
@@ -104,25 +102,25 @@ The orchestrator runs the complete workflow: search URLs → job URLs → detail
 
 ```bash
 # Run complete scraping with default settings
-python orchestrator.py
+uv run python orchestrator.py
 
 # Use custom configuration file
-python orchestrator.py --config my_config.yml
+uv run python orchestrator.py --config my_config.yml
 
 # Specify output directory
-python orchestrator.py --output my_scraped_data
+uv run python orchestrator.py --output my_scraped_data
 
 # Add delay between requests (be respectful to the server)
-python orchestrator.py --delay 2.0
+uv run python orchestrator.py --delay 2.0
 
 # Increase retry attempts for failed requests
-python orchestrator.py --retries 5
+uv run python orchestrator.py --retries 5
 
 # Dry run (only scrape URLs, don't fetch job details)
-python orchestrator.py --dry-run
+uv run python orchestrator.py --dry-run
 
 # Get help
-python orchestrator.py --help
+uv run python orchestrator.py --help
 ```
 
 **Output Structure:**
@@ -145,29 +143,29 @@ scraped_data/
 
 ```bash
 # Scrape job URLs from configured search pages
-python id_scraper.py
+uv run python id_scraper.py
 ```
 
 #### Detail Scraper
 
 ```bash
 # Run with test data
-python detail_scraper.py --test
+uv run python detail_scraper.py --test
 
 # Save output to file
-python detail_scraper.py --test --output result.json
+uv run python detail_scraper.py --test --output result.json
 
 # Scrape directly from a URL
-python detail_scraper.py --url "https://www.jobup.ch/en/jobs/detail/e920875c-6eac-48d9-b5f2-2b5403648049/"
+uv run python detail_scraper.py --url "https://www.jobup.ch/en/jobs/detail/e920875c-6eac-48d9-b5f2-2b5403648049/"
 
 # Scrape from URL and save to file
-python detail_scraper.py --url "https://www.jobup.ch/en/jobs/detail/job-id/" --output result.json
+uv run python detail_scraper.py --url "https://www.jobup.ch/en/jobs/detail/job-id/" --output result.json
 
 # Process a specific HTML file
-python detail_scraper.py --input path/to/job_page.html
+uv run python detail_scraper.py --input path/to/job_page.html
 
 # Get help
-python detail_scraper.py --help
+uv run python detail_scraper.py --help
 ```
 
 ### Programmatic Usage
@@ -262,13 +260,13 @@ Run the test suite:
 
 ```bash
 # Run all tests
-pytest test/test_detail_scraper.py -v
+uv run pytest test/test_detail_scraper.py -v
 
 # Run tests manually (with detailed output)
-python test/test_detail_scraper.py
+uv run python test/test_detail_scraper.py
 
 # Compare output with expected data
-python compare_output.py
+uv run python compare_output.py
 ```
 
 ## Implementation Details
