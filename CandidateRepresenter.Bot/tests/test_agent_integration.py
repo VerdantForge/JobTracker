@@ -22,7 +22,7 @@ from src.clients.jobtracker_client import (
 
 
 @pytest.fixture
-def mock_job_application():
+def mock_job_application(mock_user):
     """Mock job application data."""
     company = CompanyDto(
         id=UUID("33333333-3333-3333-3333-333333333333"),
@@ -53,6 +53,7 @@ def mock_job_application():
         title="Application for Business Development Manager",
         status=0,  # Draft status
         job_posting=job_posting,
+        applicant_user=mock_user,
         created_at="2024-01-01T00:00:00Z",
         updated_at="2024-01-01T00:00:00Z",
     )
@@ -142,7 +143,9 @@ async def test_agent_exact_recall(
         "src.tools.question_examples_tool.JobTrackerClient"
     ) as mock_questions_client, patch(
         "src.tools.application_context_tool.JobTrackerClient"
-    ) as mock_app_client:
+    ) as mock_app_client, patch(
+        "src.tools.user_profile_tool.JobTrackerClient"
+    ) as mock_user_profile_client:
         # Setup mock client for question examples
         mock_questions_instance = AsyncMock()
         mock_questions_instance.get_job_application.return_value = mock_job_application
@@ -159,6 +162,15 @@ async def test_agent_exact_recall(
         mock_app_instance.__aenter__.return_value = mock_app_instance
         mock_app_instance.__aexit__.return_value = None
         mock_app_client.return_value = mock_app_instance
+
+        # Setup mock client for user profile
+        mock_user_profile_instance = AsyncMock()
+        mock_user_profile_instance.get_job_application.return_value = (
+            mock_job_application
+        )
+        mock_user_profile_instance.__aenter__.return_value = mock_user_profile_instance
+        mock_user_profile_instance.__aexit__.return_value = None
+        mock_user_profile_client.return_value = mock_user_profile_instance
 
         # Create agent
         agent = CandidateRepresenterAgent(
@@ -191,7 +203,9 @@ async def test_agent_reformulation(
         "src.tools.question_examples_tool.JobTrackerClient"
     ) as mock_questions_client, patch(
         "src.tools.application_context_tool.JobTrackerClient"
-    ) as mock_app_client:
+    ) as mock_app_client, patch(
+        "src.tools.user_profile_tool.JobTrackerClient"
+    ) as mock_user_profile_client:
         # Setup mock client for question examples
         mock_questions_instance = AsyncMock()
         mock_questions_instance.get_job_application.return_value = mock_job_application
@@ -208,6 +222,15 @@ async def test_agent_reformulation(
         mock_app_instance.__aenter__.return_value = mock_app_instance
         mock_app_instance.__aexit__.return_value = None
         mock_app_client.return_value = mock_app_instance
+
+        # Setup mock client for user profile
+        mock_user_profile_instance = AsyncMock()
+        mock_user_profile_instance.get_job_application.return_value = (
+            mock_job_application
+        )
+        mock_user_profile_instance.__aenter__.return_value = mock_user_profile_instance
+        mock_user_profile_instance.__aexit__.return_value = None
+        mock_user_profile_client.return_value = mock_user_profile_instance
 
         # Create agent
         agent = CandidateRepresenterAgent(
@@ -240,7 +263,9 @@ async def test_agent_conversation_memory(
         "src.tools.question_examples_tool.JobTrackerClient"
     ) as mock_questions_client, patch(
         "src.tools.application_context_tool.JobTrackerClient"
-    ) as mock_app_client:
+    ) as mock_app_client, patch(
+        "src.tools.user_profile_tool.JobTrackerClient"
+    ) as mock_user_profile_client:
         # Setup mock client for question examples
         mock_questions_instance = AsyncMock()
         mock_questions_instance.get_job_application.return_value = mock_job_application
@@ -257,6 +282,15 @@ async def test_agent_conversation_memory(
         mock_app_instance.__aenter__.return_value = mock_app_instance
         mock_app_instance.__aexit__.return_value = None
         mock_app_client.return_value = mock_app_instance
+
+        # Setup mock client for user profile
+        mock_user_profile_instance = AsyncMock()
+        mock_user_profile_instance.get_job_application.return_value = (
+            mock_job_application
+        )
+        mock_user_profile_instance.__aenter__.return_value = mock_user_profile_instance
+        mock_user_profile_instance.__aexit__.return_value = None
+        mock_user_profile_client.return_value = mock_user_profile_instance
 
         # Create agent
         agent = CandidateRepresenterAgent(
