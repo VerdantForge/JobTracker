@@ -69,112 +69,75 @@ public class UserTests
     }
 
     [Fact]
-    public void ProfileValues_DefaultsToNull()
+    public void UserDescription_DefaultsToNull()
     {
         var user = new User();
-        Assert.Null(user.ProfileValues);
+        Assert.Null(user.UserDescription);
     }
 
     [Fact]
-    public void ProfileValues_CanBeSet()
+    public void UserDescription_CanBeSet()
     {
-        var values = "I believe in authenticity and being true to myself.";
-        var user = new User { ProfileValues = values };
-        Assert.Equal(values, user.ProfileValues);
+        var description = @"
+values: |
+  I believe in authenticity and being true to myself.
+  Empowerment and continuous learning are core to who I am.
+
+skills_and_strengths: |
+  My core strengths are relationship building and communication.
+  I excel at analytical thinking and problem-solving.
+
+industries_and_roles: |
+  I am drawn to technical sectors with B2B sales cycles.
+  Leadership roles in software development appeal to me.
+
+career_ambitions: |
+  I aim to become a leader in my field and make meaningful impact.
+  Building innovative solutions that solve real problems drives me.
+";
+        var user = new User { UserDescription = description };
+        Assert.Equal(description, user.UserDescription);
     }
 
     [Fact]
-    public void ProfileSkillsAndStrengths_DefaultsToNull()
-    {
-        var user = new User();
-        Assert.Null(user.ProfileSkillsAndStrengths);
-    }
-
-    [Fact]
-    public void ProfileSkillsAndStrengths_CanBeSet()
-    {
-        var skills = "My core strengths are relationship building and communication.";
-        var user = new User { ProfileSkillsAndStrengths = skills };
-        Assert.Equal(skills, user.ProfileSkillsAndStrengths);
-    }
-
-    [Fact]
-    public void ProfileIndustriesAndRoles_DefaultsToNull()
-    {
-        var user = new User();
-        Assert.Null(user.ProfileIndustriesAndRoles);
-    }
-
-    [Fact]
-    public void ProfileIndustriesAndRoles_CanBeSet()
-    {
-        var industries = "I am drawn to technical sectors with B2B sales cycles.";
-        var user = new User { ProfileIndustriesAndRoles = industries };
-        Assert.Equal(industries, user.ProfileIndustriesAndRoles);
-    }
-
-    [Fact]
-    public void ProfileFields_CanStoreLongText()
+    public void UserDescription_CanStoreLongText()
     {
         var longText = string.Join(" ", Enumerable.Repeat("Lorem ipsum dolor sit amet.", 100));
+        var user = new User { UserDescription = longText };
+
+        Assert.Equal(longText, user.UserDescription);
+    }
+
+    [Fact]
+    public void UserDescription_CanBeSetToEmptyString()
+    {
+        var user = new User { UserDescription = "" };
+        Assert.Equal("", user.UserDescription);
+    }
+
+    [Fact]
+    public void UserDescription_SupportsYamlFormat()
+    {
+        var yamlDescription = @"
+values: |
+  Authenticity and empowerment
+skills_and_strengths: |
+  Relationship building and analysis
+industries_and_roles: |
+  Technical B2B sectors
+career_ambitions: |
+  Leadership and impact
+";
         var user = new User
         {
-            ProfileValues = longText,
-            ProfileSkillsAndStrengths = longText,
-            ProfileIndustriesAndRoles = longText
+            DisplayName = "YAML Profile User",
+            UserDescription = yamlDescription
         };
 
-        Assert.Equal(longText, user.ProfileValues);
-        Assert.Equal(longText, user.ProfileSkillsAndStrengths);
-        Assert.Equal(longText, user.ProfileIndustriesAndRoles);
-    }
-
-    [Fact]
-    public void ProfileFields_CanBeSetIndependently()
-    {
-        var user = new User
-        {
-            DisplayName = "Jane Doe",
-            ProfileValues = "My core values",
-            ProfileSkillsAndStrengths = null,
-            ProfileIndustriesAndRoles = "Tech industry"
-        };
-
-        Assert.Equal("My core values", user.ProfileValues);
-        Assert.Null(user.ProfileSkillsAndStrengths);
-        Assert.Equal("Tech industry", user.ProfileIndustriesAndRoles);
-    }
-
-    [Fact]
-    public void ProfileCareerAmbitions_DefaultsToNull()
-    {
-        var user = new User();
-        Assert.Null(user.ProfileCareerAmbitions);
-    }
-
-    [Fact]
-    public void ProfileCareerAmbitions_CanBeSet()
-    {
-        var ambitions = "I aim to become a leader in my field and make meaningful impact.";
-        var user = new User { ProfileCareerAmbitions = ambitions };
-        Assert.Equal(ambitions, user.ProfileCareerAmbitions);
-    }
-
-    [Fact]
-    public void AllProfileFields_CanBeSetTogether()
-    {
-        var user = new User
-        {
-            DisplayName = "Complete Profile User",
-            ProfileValues = "Authenticity and empowerment",
-            ProfileSkillsAndStrengths = "Relationship building and analysis",
-            ProfileIndustriesAndRoles = "Technical B2B sectors",
-            ProfileCareerAmbitions = "Leadership and impact"
-        };
-
-        Assert.Equal("Authenticity and empowerment", user.ProfileValues);
-        Assert.Equal("Relationship building and analysis", user.ProfileSkillsAndStrengths);
-        Assert.Equal("Technical B2B sectors", user.ProfileIndustriesAndRoles);
-        Assert.Equal("Leadership and impact", user.ProfileCareerAmbitions);
+        Assert.Equal(yamlDescription, user.UserDescription);
+        Assert.Contains("values:", user.UserDescription);
+        Assert.Contains("skills_and_strengths:", user.UserDescription);
+        Assert.Contains("industries_and_roles:", user.UserDescription);
+        Assert.Contains("career_ambitions:", user.UserDescription);
     }
 }
