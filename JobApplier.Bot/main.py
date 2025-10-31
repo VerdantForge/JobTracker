@@ -2,7 +2,14 @@ import asyncio
 import os
 from pathlib import Path
 from typing import Callable, Optional
-from browser_use import Agent, AgentHistoryList, ChatOpenAI, Tools, ActionResult
+from browser_use import (
+    Agent,
+    AgentHistoryList,
+    ChatOpenAI,
+    Tools,
+    ActionResult,
+    Browser,
+)
 
 from dotenv import load_dotenv
 from lmnr import Laminar
@@ -48,7 +55,10 @@ Candidate information to use:
 ```
 """,
         llm=ChatOpenAI(model="gpt-5"),
-        # browser=Browser(use_cloud=True),  # Uses Browser-Use cloud for the browser
+        browser=Browser(
+            headless=True,
+            window_size={"width": 1000, "height": 700},  # Set window size
+        ),
         available_file_paths=[
             str(cv_path.absolute()),
             str(motivation_letter_path.absolute()),
