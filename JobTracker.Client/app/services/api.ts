@@ -18,6 +18,7 @@ export interface UserDto {
     displayName: string;
     type: UserType;
     active: boolean;
+    userDescription?: string;
     createdAt: string;
     updatedAt: string;
     archivedAt?: string;
@@ -27,12 +28,14 @@ export interface CreateUserDto {
     displayName: string;
     type?: UserType;
     active?: boolean;
+    userDescription?: string;
 }
 
 export interface UpdateUserDto {
     displayName?: string;
     type?: UserType;
     active?: boolean;
+    userDescription?: string;
 }
 
 export enum UserType {
