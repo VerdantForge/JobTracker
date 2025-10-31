@@ -32,6 +32,18 @@ export default function Profile() {
     const [lastSaved, setLastSaved] = useState<Date | null>(null);
     const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
+    // Basic profile info state
+    const [fullName, setFullName] = useState<string>('');
+    const [email, setEmail] = useState<string>('');
+    const [phone, setPhone] = useState<string>('');
+    const [mailingAddress, setMailingAddress] = useState<string>('');
+    const [nationalities, setNationalities] = useState<string>('');
+    const [vehicleLicences, setVehicleLicences] = useState<string>('');
+    const [profileLoading, setProfileLoading] = useState(false);
+    const [profileSaving, setProfileSaving] = useState(false);
+    const [profileError, setProfileError] = useState<string | null>(null);
+    const profileSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
     const loadResumes = async () => {
         if (!currentUserId || !currentOrganizationId) return;
 
@@ -53,16 +65,26 @@ export default function Profile() {
         if (!currentUserId) return;
 
         setUserDescriptionLoading(true);
+        setProfileLoading(true);
         setUserDescriptionError(null);
+        setProfileError(null);
 
         try {
             const user = await jobApi.getUser(currentUserId);
             setUserDescription(user.userDescription || '');
+            setFullName(user.fullName || '');
+            setEmail(user.email || '');
+            setPhone(user.phone || '');
+            setMailingAddress(user.mailingAddress || '');
+            setNationalities(user.nationalities || '');
+            setVehicleLicences(user.vehicleLicences || '');
         } catch (err) {
-            setUserDescriptionError(err instanceof Error ? err.message : 'Failed to load user description');
-            console.error('Error loading user description:', err);
+            setUserDescriptionError(err instanceof Error ? err.message : 'Failed to load user information');
+            setProfileError(err instanceof Error ? err.message : 'Failed to load user information');
+            console.error('Error loading user information:', err);
         } finally {
             setUserDescriptionLoading(false);
+            setProfileLoading(false);
         }
     };
 
@@ -82,6 +104,30 @@ export default function Profile() {
             setUserDescriptionSaving(false);
         }
     }, [currentUserId]);
+
+    const saveProfileFields = useCallback(async () => {
+        if (!currentUserId) return;
+
+        setProfileSaving(true);
+        setProfileError(null);
+
+        try {
+            await jobApi.updateUser(currentUserId, {
+                fullName,
+                email,
+                phone,
+                mailingAddress,
+                nationalities,
+                vehicleLicences
+            });
+            setLastSaved(new Date());
+        } catch (err) {
+            setProfileError(err instanceof Error ? err.message : 'Failed to save profile information');
+            console.error('Error saving profile information:', err);
+        } finally {
+            setProfileSaving(false);
+        }
+    }, [currentUserId, fullName, email, phone, mailingAddress, nationalities, vehicleLicences]);
 
     useEffect(() => {
         loadResumes();
@@ -109,10 +155,37 @@ export default function Profile() {
         };
     }, [userDescription, currentUserId, saveUserDescription]);
 
+    // Debounced auto-save for profile fields
+    useEffect(() => {
+        if (!currentUserId) return;
+
+        // Clear existing timeout
+        if (profileSaveTimeoutRef.current) {
+            clearTimeout(profileSaveTimeoutRef.current);
+        }
+
+        // Set new timeout for auto-save (1.5 seconds after user stops typing)
+        profileSaveTimeoutRef.current = setTimeout(() => {
+            saveProfileFields();
+        }, 1500);
+
+        return () => {
+            if (profileSaveTimeoutRef.current) {
+                clearTimeout(profileSaveTimeoutRef.current);
+            }
+        };
+    }, [fullName, email, phone, mailingAddress, nationalities, vehicleLicences, currentUserId, saveProfileFields]);
+
     const handleUserSelect = (userId: string) => {
         setCurrentUserId(userId);
-        // Reset user description when user changes
+        // Reset user description and profile fields when user changes
         setUserDescription('');
+        setFullName('');
+        setEmail('');
+        setPhone('');
+        setMailingAddress('');
+        setNationalities('');
+        setVehicleLicences('');
         setLastSaved(null);
     };
 
@@ -174,6 +247,149 @@ export default function Profile() {
                     </div>
                 ) : (
                     <>
+                        {/* Basic Profile Information Section */}
+                        <div className="mb-8">
+                            <div className="flex items-center justify-between mb-4">
+                                <div>
+                                    <h2 className="text-xl font-semibold text-gray-900">Basic Profile Information</h2>
+                                    <p className="text-sm text-gray-500 mt-1">
+                                        All fields are optional and can be edited at any time.
+                                    </p>
+                                </div>
+                                <div className="flex items-center gap-2 text-sm">
+                                    {profileSaving ? (
+                                        <div className="flex items-center text-blue-600">
+                                            <Save className="w-4 h-4 mr-1 animate-pulse" />
+                                            Saving...
+                                        </div>
+                                    ) : lastSaved ? (
+                                        <div className="flex items-center text-green-600">
+                                            <Save className="w-4 h-4 mr-1" />
+                                            Saved at {lastSaved.toLocaleTimeString()}
+                                        </div>
+                                    ) : null}
+                                </div>
+                            </div>
+
+                            {profileError && (
+                                <div className="mb-4 bg-red-50 border border-red-200 rounded-md p-4">
+                                    <div className="flex items-center text-red-700">
+                                        <AlertCircle className="w-4 h-4 mr-2" />
+                                        Error: {profileError}
+                                    </div>
+                                    <button
+                                        onClick={loadUserDescription}
+                                        className="mt-2 text-red-600 hover:text-red-800 text-sm underline"
+                                    >
+                                        Retry
+                                    </button>
+                                </div>
+                            )}
+
+                            <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6">
+                                {profileLoading ? (
+                                    <div className="p-4 text-center text-gray-500">
+                                        Loading profile information...
+                                    </div>
+                                ) : (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-2">
+                                                Full Name
+                                            </label>
+                                            <input
+                                                id="fullName"
+                                                type="text"
+                                                value={fullName}
+                                                onChange={(e) => setFullName(e.target.value)}
+                                                placeholder="Enter your full name"
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                disabled={profileLoading}
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+                                                Email
+                                            </label>
+                                            <input
+                                                id="email"
+                                                type="email"
+                                                value={email}
+                                                onChange={(e) => setEmail(e.target.value)}
+                                                placeholder="your.email@example.com"
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                disabled={profileLoading}
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-2">
+                                                Phone
+                                            </label>
+                                            <input
+                                                id="phone"
+                                                type="tel"
+                                                value={phone}
+                                                onChange={(e) => setPhone(e.target.value)}
+                                                placeholder="+1 (555) 123-4567"
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                disabled={profileLoading}
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="nationalities" className="block text-sm font-medium text-gray-700 mb-2">
+                                                Nationalities
+                                            </label>
+                                            <input
+                                                id="nationalities"
+                                                type="text"
+                                                value={nationalities}
+                                                onChange={(e) => setNationalities(e.target.value)}
+                                                placeholder="e.g., American, Canadian"
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                disabled={profileLoading}
+                                            />
+                                        </div>
+
+                                        <div>
+                                            <label htmlFor="vehicleLicences" className="block text-sm font-medium text-gray-700 mb-2">
+                                                Vehicle Licences
+                                            </label>
+                                            <input
+                                                id="vehicleLicences"
+                                                type="text"
+                                                value={vehicleLicences}
+                                                onChange={(e) => setVehicleLicences(e.target.value)}
+                                                placeholder="e.g., Class A, Class B"
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                disabled={profileLoading}
+                                            />
+                                        </div>
+
+                                        <div className="md:col-span-2">
+                                            <label htmlFor="mailingAddress" className="block text-sm font-medium text-gray-700 mb-2">
+                                                Mailing Address
+                                            </label>
+                                            <textarea
+                                                id="mailingAddress"
+                                                value={mailingAddress}
+                                                onChange={(e) => setMailingAddress(e.target.value)}
+                                                placeholder="Enter your mailing address"
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-vertical"
+                                                rows={3}
+                                                disabled={profileLoading}
+                                            />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                            <p className="mt-2 text-xs text-gray-400">
+                                Changes are automatically saved after you stop typing
+                            </p>
+                        </div>
+
                         {/* User Description Section */}
                         <div className="mb-8">
                             <div className="flex items-center justify-between mb-4">

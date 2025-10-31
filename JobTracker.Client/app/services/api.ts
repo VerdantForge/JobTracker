@@ -19,6 +19,12 @@ export interface UserDto {
     type: UserType;
     active: boolean;
     userDescription?: string;
+    fullName?: string;
+    email?: string;
+    phone?: string;
+    mailingAddress?: string;
+    nationalities?: string;
+    vehicleLicences?: string;
     createdAt: string;
     updatedAt: string;
     archivedAt?: string;
@@ -29,6 +35,12 @@ export interface CreateUserDto {
     type?: UserType;
     active?: boolean;
     userDescription?: string;
+    fullName?: string;
+    email?: string;
+    phone?: string;
+    mailingAddress?: string;
+    nationalities?: string;
+    vehicleLicences?: string;
 }
 
 export interface UpdateUserDto {
@@ -36,6 +48,12 @@ export interface UpdateUserDto {
     type?: UserType;
     active?: boolean;
     userDescription?: string;
+    fullName?: string;
+    email?: string;
+    phone?: string;
+    mailingAddress?: string;
+    nationalities?: string;
+    vehicleLicences?: string;
 }
 
 export enum UserType {
