@@ -400,4 +400,131 @@ public class UsersControllerTests : ControllerTestBase
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
+    [Fact]
+    public async Task CreateUser_IncludesProfileFields_WhenProvided()
+    {
+        // Arrange
+        await SeedDatabase();
+
+        var createUserDto = new CreateUserDto(
+            "Test User",
+            UserType.Human,
+            true,
+            "User description",
+            "John Doe",
+            "john@example.com",
+            "+1-555-1234",
+            "123 Main St",
+            "American",
+            "Class A, Class B"
+        );
+
+        // Act
+        var response = await Client.PostAsJsonAsync("/api/Users", createUserDto, _jsonOptions);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var userDto = await response.Content.ReadFromJsonAsync<UserDto>(_jsonOptions);
+        Assert.NotNull(userDto);
+        Assert.Equal("Test User", userDto.DisplayName);
+        Assert.Equal("John Doe", userDto.FullName);
+        Assert.Equal("john@example.com", userDto.Email);
+        Assert.Equal("+1-555-1234", userDto.Phone);
+        Assert.Equal("123 Main St", userDto.MailingAddress);
+        Assert.Equal("American", userDto.Nationalities);
+        Assert.Equal("Class A, Class B", userDto.VehicleLicences);
+
+        // Verify user exists in database with profile fields
+        var dbUser = await Context.Users.FindAsync(userDto.Id);
+        Assert.NotNull(dbUser);
+        Assert.Equal("John Doe", dbUser.FullName);
+        Assert.Equal("john@example.com", dbUser.Email);
+        Assert.Equal("+1-555-1234", dbUser.Phone);
+        Assert.Equal("123 Main St", dbUser.MailingAddress);
+        Assert.Equal("American", dbUser.Nationalities);
+        Assert.Equal("Class A, Class B", dbUser.VehicleLicences);
+    }
+
+    [Fact]
+    public async Task UpdateUser_UpdatesProfileFields_WhenProvided()
+    {
+        // Arrange
+        await SeedDatabase();
+
+        var user = new User
+        {
+            DisplayName = "Original Name",
+            Type = UserType.Human,
+            Active = true,
+            FullName = "Original Full Name",
+            Email = "original@example.com"
+        };
+        Context.Users.Add(user);
+        await Context.SaveChangesAsync();
+
+        var updateUserDto = new UpdateUserDto(
+            FullName: "Updated Full Name",
+            Email: "updated@example.com",
+            Phone: "+1-555-5678",
+            MailingAddress: "456 Oak Ave",
+            Nationalities: "Canadian",
+            VehicleLicences: "Class C"
+        );
+
+        // Act
+        var response = await Client.PutAsJsonAsync($"/api/Users/{user.Id}", updateUserDto, _jsonOptions);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+
+        // Verify changes in database
+        Context.ChangeTracker.Clear();
+        var updatedUser = await Context.Users.FindAsync(user.Id);
+        Assert.NotNull(updatedUser);
+        Assert.Equal("Updated Full Name", updatedUser.FullName);
+        Assert.Equal("updated@example.com", updatedUser.Email);
+        Assert.Equal("+1-555-5678", updatedUser.Phone);
+        Assert.Equal("456 Oak Ave", updatedUser.MailingAddress);
+        Assert.Equal("Canadian", updatedUser.Nationalities);
+        Assert.Equal("Class C", updatedUser.VehicleLicences);
+    }
+
+    [Fact]
+    public async Task GetUser_ReturnsProfileFields_WhenSet()
+    {
+        // Arrange
+        await SeedDatabase();
+
+        var user = new User
+        {
+            DisplayName = "Test User",
+            Type = UserType.Human,
+            Active = true,
+            FullName = "John Smith",
+            Email = "john.smith@example.com",
+            Phone = "+1-555-9999",
+            MailingAddress = "789 Elm St",
+            Nationalities = "British, American",
+            VehicleLicences = "Class A"
+        };
+        Context.Users.Add(user);
+        await Context.SaveChangesAsync();
+
+        // Act
+        var response = await Client.GetAsync($"/api/Users/{user.Id}");
+
+        // Assert
+        response.EnsureSuccessStatusCode();
+        var userDto = await response.Content.ReadFromJsonAsync<UserDto>(_jsonOptions);
+
+        Assert.NotNull(userDto);
+        Assert.Equal("John Smith", userDto.FullName);
+        Assert.Equal("john.smith@example.com", userDto.Email);
+        Assert.Equal("+1-555-9999", userDto.Phone);
+        Assert.Equal("789 Elm St", userDto.MailingAddress);
+        Assert.Equal("British, American", userDto.Nationalities);
+        Assert.Equal("Class A", userDto.VehicleLicences);
+    }
 }
