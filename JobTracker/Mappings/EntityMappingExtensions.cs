@@ -15,6 +15,12 @@ public static class EntityMappingExtensions
             user.Type,
             user.Active,
             user.UserDescription,
+            user.FullName,
+            user.Email,
+            user.Phone,
+            user.MailingAddress,
+            user.Nationalities,
+            user.VehicleLicences,
             user.CreatedAt,
             user.UpdatedAt,
             user.ArchivedAt
@@ -28,7 +34,13 @@ public static class EntityMappingExtensions
             DisplayName = dto.DisplayName,
             Type = dto.Type,
             Active = dto.Active,
-            UserDescription = dto.UserDescription
+            UserDescription = dto.UserDescription,
+            FullName = dto.FullName,
+            Email = dto.Email,
+            Phone = dto.Phone,
+            MailingAddress = dto.MailingAddress,
+            Nationalities = dto.Nationalities,
+            VehicleLicences = dto.VehicleLicences
         };
     }
 

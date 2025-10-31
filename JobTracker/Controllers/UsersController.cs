@@ -89,6 +89,36 @@ public class UsersController : ControllerBase
             user.UserDescription = updateUserDto.UserDescription;
         }
 
+        if (updateUserDto.FullName != null)
+        {
+            user.FullName = updateUserDto.FullName;
+        }
+
+        if (updateUserDto.Email != null)
+        {
+            user.Email = updateUserDto.Email;
+        }
+
+        if (updateUserDto.Phone != null)
+        {
+            user.Phone = updateUserDto.Phone;
+        }
+
+        if (updateUserDto.MailingAddress != null)
+        {
+            user.MailingAddress = updateUserDto.MailingAddress;
+        }
+
+        if (updateUserDto.Nationalities != null)
+        {
+            user.Nationalities = updateUserDto.Nationalities;
+        }
+
+        if (updateUserDto.VehicleLicences != null)
+        {
+            user.VehicleLicences = updateUserDto.VehicleLicences;
+        }
+
         user.Touch();
 
         try

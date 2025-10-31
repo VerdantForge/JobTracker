@@ -454,6 +454,21 @@ namespace JobTracker.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("Email")
+                        .HasColumnType("text");
+
+                    b.Property<string>("FullName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("MailingAddress")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Nationalities")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Phone")
+                        .HasColumnType("text");
+
                     b.Property<int>("Type")
                         .HasColumnType("integer");
 
@@ -461,6 +476,9 @@ namespace JobTracker.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("UserDescription")
+                        .HasColumnType("text");
+
+                    b.Property<string>("VehicleLicences")
                         .HasColumnType("text");
 
                     b.HasKey("Id");
