@@ -27,5 +27,5 @@ RUN mkdir -p scraped_data
 # Set environment variables
 ENV PYTHONUNBUFFERED=1
 
-# Default command (can be overridden)
-CMD ["uv", "run", "python", "orchestrator.py"]
+# Default command runs scheduler (can be overridden to run orchestrator manually)
+CMD ["uv", "run", "python", "scheduler.py"]

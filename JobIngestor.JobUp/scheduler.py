@@ -273,9 +273,19 @@ class JobIngestorScheduler:
                     # Continue with scheduling even if initial run fails
 
             # Print next run time
-            next_run = self.scheduler.get_jobs()[0].next_run_time
-            self.logger.info(f"Next scheduled run: {next_run}")
-            self.logger.info("Scheduler started. Press Ctrl+C to stop.")
+            jobs = self.scheduler.get_jobs()
+            if jobs:
+                # Get next run time from the job trigger
+                job = jobs[0]
+                try:
+                    next_run = job.next_run_time
+                    self.logger.info(f"Next scheduled run: {next_run}")
+                except AttributeError:
+                    # Fallback if next_run_time is not available
+                    self.logger.info("Scheduler started (next run time not available)")
+            else:
+                self.logger.info("Scheduler started (no jobs scheduled)")
+            self.logger.info("Press Ctrl+C to stop.")
 
             # Start the scheduler (blocking call)
             self.scheduler.start()

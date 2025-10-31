@@ -37,9 +37,9 @@ jobtracker_upload:
   enabled: true
   
   # JobTracker API base URL
-  # For Docker: use host.docker.internal (Mac/Windows) or host gateway (Linux)
-  # The docker-compose configuration handles this automatically
-  base_url: "http://host.docker.internal:5138"
+  # For Docker (docker-compose-qa.yml): use http://jobtracker-api:5000
+  # For local development: use http://localhost:5138 or http://host.docker.internal:5138
+  base_url: "http://jobtracker-api:5000"
   
   # Request timeout in seconds
   timeout: 30
