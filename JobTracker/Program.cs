@@ -39,6 +39,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateIssuer = true,
             ValidIssuer = authority,
             ValidateAudience = false, // Clerk doesn't use audience by default
+            ValidAlgorithms = new[] { "RS256" }, // Explicit algorithm as recommended by Clerk
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
             NameClaimType = "name",
@@ -56,6 +57,32 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             OnTokenValidated = context =>
             {
                 var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
+                var config = context.HttpContext.RequestServices.GetRequiredService<IConfiguration>();
+                var env = context.HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>();
+
+                // Validate azp (authorized parties) claim for CSRF protection
+                // Only enforced in production or when explicitly configured
+                var enforceAzp = config.GetValue<bool>("Clerk:EnforceAuthorizedParties", !env.IsDevelopment());
+
+                if (enforceAzp)
+                {
+                    var authorizedParties = config.GetSection("Clerk:AuthorizedParties").Get<string[]>() ?? Array.Empty<string>();
+                    var azp = context.Principal?.FindFirst("azp")?.Value;
+
+                    if (azp != null && authorizedParties.Length > 0 && !authorizedParties.Contains(azp))
+                    {
+                        logger.LogWarning("Token rejected: Invalid azp claim '{Azp}'. Allowed parties: {AllowedParties}",
+                            azp, string.Join(", ", authorizedParties));
+                        context.Fail($"Invalid authorized party: {azp}");
+                        return Task.CompletedTask;
+                    }
+
+                    if (authorizedParties.Length > 0)
+                    {
+                        logger.LogDebug("Token azp claim validated: {Azp}", azp ?? "(none)");
+                    }
+                }
+
                 logger.LogInformation("Token validated for user: {UserId}",
                     context.Principal?.FindFirst("sub")?.Value ?? "Unknown");
                 return Task.CompletedTask;
