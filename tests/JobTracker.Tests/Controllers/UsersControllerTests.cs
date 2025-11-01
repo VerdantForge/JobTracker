@@ -40,9 +40,11 @@ public class UsersControllerTests : ControllerTestBase
         var users = await response.Content.ReadFromJsonAsync<UserDto[]>(_jsonOptions);
 
         Assert.NotNull(users);
-        Assert.Equal(2, users.Length);
+        // Note: Also includes the test authentication user
+        Assert.Equal(3, users.Length);
         Assert.Contains(users, u => u.DisplayName == "Test User 1");
         Assert.Contains(users, u => u.DisplayName == "Test User 2");
+        Assert.Contains(users, u => u.DisplayName == TestAuthHandler.DefaultDisplayName);
         Assert.DoesNotContain(users, u => u.DisplayName == "Archived User");
     }
 
@@ -60,7 +62,9 @@ public class UsersControllerTests : ControllerTestBase
         var users = await response.Content.ReadFromJsonAsync<UserDto[]>(_jsonOptions);
 
         Assert.NotNull(users);
-        Assert.Empty(users);
+        // Note: Includes the test authentication user
+        Assert.Single(users);
+        Assert.Equal(TestAuthHandler.DefaultDisplayName, users[0].DisplayName);
     }
 
     [Fact]

@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace JobTracker.Tests.Controllers;
 
@@ -61,6 +62,10 @@ public class JobApplicationAssignmentMessagingTests : IAsyncLifetime
 
                 builder.ConfigureServices(services =>
                 {
+                    // Add test authentication
+                    services.RemoveAll(typeof(Microsoft.AspNetCore.Authentication.IAuthenticationService));
+                    services.AddTestAuthentication();
+
                     // Re-register RabbitMQ publisher to pick up new configuration
                     var publisherDescriptor = services.SingleOrDefault(
                         d => d.ServiceType == typeof(IMessagePublisher));
@@ -88,6 +93,18 @@ public class JobApplicationAssignmentMessagingTests : IAsyncLifetime
         // Seed test data
         using var scope = _factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<JobTrackerDbContext>();
+
+        // Seed the test user that matches test authentication claims
+        var testUser = new User
+        {
+            ClerkUserId = TestAuthHandler.DefaultClerkUserId,
+            Email = TestAuthHandler.DefaultEmail,
+            DisplayName = TestAuthHandler.DefaultDisplayName,
+            Type = UserType.Human,
+            Active = true
+        };
+        context.Users.Add(testUser);
+        await context.SaveChangesAsync();
 
         // Create organization
         var organization = new Organization { Name = "Test Org" };
