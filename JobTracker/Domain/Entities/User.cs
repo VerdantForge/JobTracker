@@ -8,6 +8,17 @@ public enum UserType
 
 public class User : BaseEntity
 {
+    /// <summary>
+    /// Clerk user ID - links to Clerk authentication system.
+    /// Nullable to support bot accounts that don't have Clerk authentication.
+    /// </summary>
+    public string? ClerkUserId { get; set; }
+
+    /// <summary>
+    /// User's email address, populated from Clerk claims.
+    /// </summary>
+    public string? Email { get; set; }
+
     public string DisplayName { get; set; } = string.Empty;
     public UserType Type { get; set; } = UserType.Human;
     public bool Active { get; set; } = true;

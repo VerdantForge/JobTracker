@@ -3,7 +3,9 @@ using Amazon.Runtime;
 using JobTracker.Middleware;
 using JobTracker.Persistence;
 using JobTracker.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,6 +26,48 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
     });
 builder.Services.AddEndpointsApiExplorer();
+
+// Configure Clerk JWT authentication
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        var authority = builder.Configuration["Clerk:Authority"];
+        options.Authority = authority;
+
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = authority,
+            ValidateAudience = false, // Clerk doesn't use audience by default
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            NameClaimType = "name",
+            RoleClaimType = "role"
+        };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnAuthenticationFailed = context =>
+            {
+                var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
+                logger.LogError(context.Exception, "Authentication failed");
+                return Task.CompletedTask;
+            },
+            OnTokenValidated = context =>
+            {
+                var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
+                logger.LogInformation("Token validated for user: {UserId}",
+                    context.Principal?.FindFirst("sub")?.Value ?? "Unknown");
+                return Task.CompletedTask;
+            }
+        };
+    });
+
+builder.Services.AddAuthorization(options =>
+{
+    // Require authentication by default for all endpoints
+    options.FallbackPolicy = options.DefaultPolicy;
+});
 
 // Add CORS services
 builder.Services.AddCors(options =>
@@ -55,6 +99,31 @@ builder.Services.AddSwaggerGen(config =>
         Title = "JobTracker API",
         Version = "v1",
         Description = "A .NET Web API for tracking job applications, companies, and user information"
+    });
+
+    // Add JWT Bearer authentication to Swagger
+    config.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Description = "JWT Authorization header using the Bearer scheme. Enter 'Bearer' [space] and then your token in the text input below.",
+        Name = "Authorization",
+        In = ParameterLocation.Header,
+        Type = SecuritySchemeType.ApiKey,
+        Scheme = "Bearer"
+    });
+
+    config.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
     });
 });
 
@@ -89,6 +158,9 @@ builder.Services.AddScoped<IStorageService, S3StorageService>();
 
 // Register RabbitMQ message publisher as singleton (maintains single connection)
 builder.Services.AddSingleton<IMessagePublisher, RabbitMqPublisher>();
+
+// Register Clerk user identity service for JIT provisioning
+builder.Services.AddScoped<IUserIdentityService, UserIdentityService>();
 
 // Add health checks
 builder.Services.AddHealthChecks()
@@ -125,6 +197,13 @@ app.UseHttpsRedirection();
 
 // Enable CORS
 app.UseCors();
+
+// Enable authentication and authorization
+app.UseAuthentication();
+app.UseAuthorization();
+
+// Add Clerk user middleware for JIT provisioning (after authentication)
+app.UseClerkUser();
 
 // Map health check endpoint
 app.MapHealthChecks("/health");
