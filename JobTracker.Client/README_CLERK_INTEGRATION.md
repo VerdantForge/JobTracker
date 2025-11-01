@@ -39,7 +39,25 @@ The publishable key is loaded from environment variables and used to initialize 
 </ClerkProvider>
 ```
 
-### 4. UI Components
+### 4. SSO Callback Routes
+
+**Files: `app/routes/sign-in.$.tsx` and `app/routes/sign-up.$.tsx`**
+- Catch-all routes that handle OAuth callback redirects
+- Required for Google, GitHub, and other social login providers
+- Uses Clerk's `<AuthenticateWithRedirectCallback>` component
+- Automatically processes the OAuth callback and redirects appropriately
+
+**Routes Configuration (`app/routes.ts`):**
+```typescript
+route("/sign-in/*", "routes/sign-in.$.tsx"),
+route("/sign-up/*", "routes/sign-up.$.tsx")
+```
+
+These routes handle URLs like:
+- `/sign-in/sso-callback` (OAuth sign-in completion)
+- `/sign-up/sso-callback` (OAuth sign-up completion)
+
+### 5. UI Components
 
 #### Navbar (`app/components/Navbar.tsx`)
 - **Signed Out**: Displays "Sign In" button that triggers modal
@@ -51,7 +69,7 @@ The publishable key is loaded from environment variables and used to initialize 
 - **`app/routes/sign-up.tsx`**: Dedicated sign-up page with Clerk's `<SignUp>` component
 - Both pages include welcoming UI and proper navigation between sign-in/sign-up
 
-### 5. Route Protection
+### 6. Route Protection
 
 **Component: `app/components/ProtectedRoute.tsx`**
 ```tsx
@@ -157,6 +175,18 @@ To complete the authentication flow:
 
 ## Troubleshooting
 
+### OAuth callback returns 404 error
+**Problem**: After signing in with Google or other OAuth providers, you see a 404 error on the callback URL (e.g., `/sign-in/sso-callback`).
+
+**Solution**: Ensure the SSO callback routes are properly configured:
+1. Verify `app/routes/sign-in.$.tsx` and `app/routes/sign-up.$.tsx` exist
+2. Check that `app/routes.ts` includes the catch-all routes:
+   ```typescript
+   route("/sign-in/*", "routes/sign-in.$.tsx"),
+   route("/sign-up/*", "routes/sign-up.$.tsx")
+   ```
+3. Restart the development server after adding these routes
+
 ### "Permission denied" errors in WSL
 Run commands directly in WSL terminal, not from Windows:
 ```bash
@@ -172,6 +202,11 @@ npm install
 
 ### Environment variables not loading
 Ensure `.env` file is in `JobTracker.Client/` directory and variable names start with `VITE_`
+
+### Clerk components not rendering
+1. Verify `VITE_CLERK_PUBLISHABLE_KEY` is set in `.env`
+2. Ensure `ClerkProvider` wraps your app in `root.tsx`
+3. Check browser console for any Clerk-related errors
 
 ## Resources
 
