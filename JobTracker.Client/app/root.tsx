@@ -6,6 +6,7 @@ import {
     Scripts,
     ScrollRestoration,
 } from "react-router";
+import { ClerkProvider } from "@clerk/react-router";
 
 import type { Route } from "./+types/root";
 import { Navbar } from "./components/Navbar";
@@ -44,10 +45,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
     return (
-        <>
+        <ClerkProvider publishableKey={import.meta.env.VITE_CLERK_PUBLISHABLE_KEY}>
             <Navbar />
             <Outlet />
-        </>
+        </ClerkProvider>
     );
 }
 
