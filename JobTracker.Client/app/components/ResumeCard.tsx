@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Download, Star, Trash2, FileText } from 'lucide-react';
 import type { Resume } from '~/types/resume';
 import { resumeApi } from '~/services/api';
+import { useApi } from '~/contexts/ApiContext';
 
 interface ResumeCardProps {
     resume: Resume;
@@ -10,6 +11,7 @@ interface ResumeCardProps {
 }
 
 export const ResumeCard: React.FC<ResumeCardProps> = ({ resume, onDelete, onSetDefault }) => {
+    const apiClient = useApi();
     const [isDeleting, setIsDeleting] = useState(false);
     const [isSettingDefault, setIsSettingDefault] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -38,7 +40,7 @@ export const ResumeCard: React.FC<ResumeCardProps> = ({ resume, onDelete, onSetD
 
     const handleDownload = async () => {
         try {
-            await resumeApi.downloadResume(resume.id, resume.fileName);
+            await resumeApi.downloadResume(apiClient, resume.id, resume.fileName);
         } catch (error) {
             console.error('Error downloading resume:', error);
             alert('Failed to download resume. Please try again.');
@@ -50,7 +52,7 @@ export const ResumeCard: React.FC<ResumeCardProps> = ({ resume, onDelete, onSetD
 
         setIsSettingDefault(true);
         try {
-            await resumeApi.setDefaultResume(resume.id);
+            await resumeApi.setDefaultResume(apiClient, resume.id);
             onSetDefault(resume.id);
         } catch (error) {
             console.error('Error setting default resume:', error);
@@ -63,7 +65,7 @@ export const ResumeCard: React.FC<ResumeCardProps> = ({ resume, onDelete, onSetD
     const handleDelete = async () => {
         setIsDeleting(true);
         try {
-            await resumeApi.deleteResume(resume.id);
+            await resumeApi.deleteResume(apiClient, resume.id);
             onDelete(resume.id);
         } catch (error) {
             console.error('Error deleting resume:', error);
@@ -109,8 +111,8 @@ export const ResumeCard: React.FC<ResumeCardProps> = ({ resume, onDelete, onSetD
                     onClick={handleSetDefault}
                     disabled={resume.isDefault || isSettingDefault}
                     className={`flex items-center space-x-1 px-3 py-2 text-sm rounded-md transition-colors ${resume.isDefault
-                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                            : 'bg-yellow-100 hover:bg-yellow-200 text-yellow-800'
+                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                        : 'bg-yellow-100 hover:bg-yellow-200 text-yellow-800'
                         }`}
                 >
                     <Star className={`w-4 h-4 ${resume.isDefault ? '' : ''}`} />

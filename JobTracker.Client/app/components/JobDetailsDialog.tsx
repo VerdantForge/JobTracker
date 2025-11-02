@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import type { JobPosting } from '~/types/job';
 import { ApplicationType, ContractType, JobStatus } from '~/types/job';
 import { jobApi, updateJobStatus } from '~/services/api';
+import { useApi } from '~/contexts/ApiContext';
 import {
     X,
     Building2,
@@ -53,6 +54,7 @@ const STATUS_LABELS = {
 };
 
 export function JobDetailsDialog({ job, onClose, onJobUpdate }: JobDetailsDialogProps) {
+    const apiClient = useApi();
     const [activeTab, setActiveTab] = useState<'details' | 'notes'>('details');
     const [isEditing, setIsEditing] = useState(false);
     const [notes, setNotes] = useState<JobNote[]>([]);
@@ -84,7 +86,7 @@ export function JobDetailsDialog({ job, onClose, onJobUpdate }: JobDetailsDialog
 
     const handleSave = async () => {
         try {
-            await jobApi.updateJobPosting(job.id, {
+            await jobApi.updateJobPosting(apiClient, job.id, {
                 title: editedJob.title,
                 description: editedJob.description,
                 location: editedJob.location,
@@ -101,7 +103,7 @@ export function JobDetailsDialog({ job, onClose, onJobUpdate }: JobDetailsDialog
     };
 
     const handleStatusChange = (newStatus: JobStatus) => {
-        updateJobStatus(job.id, newStatus);
+        updateJobStatus(apiClient, job.id, newStatus);
         onJobUpdate();
     };
 

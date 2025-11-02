@@ -11,6 +11,7 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { JobPosting } from '~/types/job';
 import { JobStatus } from '~/types/job';
 import { jobApi, updateJobStatus } from '~/services/api';
+import { useApi } from '~/contexts/ApiContext';
 import { JobCard } from './JobCard';
 import { JobColumn } from './JobColumn';
 import { JobDetailsDialog } from './JobDetailsDialog';
@@ -34,6 +35,7 @@ const COLUMN_CONFIG = [
 ];
 
 export const KanbanBoard = forwardRef<KanbanBoardRef, KanbanBoardProps>(({ className = '' }, ref) => {
+    const apiClient = useApi();
     const [jobs, setJobs] = useState<JobPosting[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export const KanbanBoard = forwardRef<KanbanBoardRef, KanbanBoardProps>(({ class
     const loadJobs = async () => {
         try {
             setLoading(true);
-            const jobsData = await jobApi.getJobPostings();
+            const jobsData = await jobApi.getJobPostings(apiClient);
             setJobs(jobsData);
             setError(null);
         } catch (err) {
@@ -95,7 +97,7 @@ export const KanbanBoard = forwardRef<KanbanBoardRef, KanbanBoardProps>(({ class
         );
 
         // Update in localStorage
-        updateJobStatus(jobId, newStatus);
+        updateJobStatus(apiClient, jobId, newStatus);
     };
 
     const getJobsForStatus = (status: JobStatus) => {

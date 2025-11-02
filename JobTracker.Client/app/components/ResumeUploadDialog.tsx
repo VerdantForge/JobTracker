@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { X, Upload, FileText } from 'lucide-react';
 import { resumeApi } from '~/services/api';
+import { useApi } from '~/contexts/ApiContext';
 import type { Resume } from '~/types/resume';
 
 interface ResumeUploadDialogProps {
@@ -16,6 +17,7 @@ export const ResumeUploadDialog: React.FC<ResumeUploadDialogProps> = ({
     onClose,
     onResumeUploaded
 }) => {
+    const apiClient = useApi();
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [setAsDefault, setSetAsDefault] = useState(false);
     const [uploading, setUploading] = useState(false);
@@ -84,7 +86,7 @@ export const ResumeUploadDialog: React.FC<ResumeUploadDialogProps> = ({
         setError(null);
 
         try {
-            const resume = await resumeApi.uploadResume(userId, organizationId, selectedFile, setAsDefault);
+            const resume = await resumeApi.uploadResume(apiClient, userId, organizationId, selectedFile, setAsDefault);
             onResumeUploaded(resume);
             onClose();
         } catch (err) {
@@ -118,8 +120,8 @@ export const ResumeUploadDialog: React.FC<ResumeUploadDialogProps> = ({
                 <div className="p-6">
                     <div
                         className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${dragActive
-                                ? 'border-blue-500 bg-blue-50'
-                                : 'border-gray-300 hover:border-gray-400'
+                            ? 'border-blue-500 bg-blue-50'
+                            : 'border-gray-300 hover:border-gray-400'
                             }`}
                         onDragEnter={handleDrag}
                         onDragLeave={handleDrag}

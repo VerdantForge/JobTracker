@@ -8,6 +8,7 @@ import { ResumeList } from "../components/ResumeList";
 import { ResumeUploadDialog } from "../components/ResumeUploadDialog";
 import { ProtectedRoute } from "../components/ProtectedRoute";
 import { resumeApi, jobApi } from "~/services/api";
+import { useApi } from "~/contexts/ApiContext";
 import type { Resume } from "~/types/resume";
 
 export function meta({ }: Route.MetaArgs) {
@@ -18,6 +19,7 @@ export function meta({ }: Route.MetaArgs) {
 }
 
 export default function Profile() {
+    const apiClient = useApi();
     const [currentUserId, setCurrentUserId] = useState<string | null>(null);
     const [currentOrganizationId, setCurrentOrganizationId] = useState<string | null>(null);
     const [resumes, setResumes] = useState<Resume[]>([]);
@@ -40,7 +42,7 @@ export default function Profile() {
         setError(null);
 
         try {
-            const fetchedResumes = await resumeApi.getUserResumes(currentUserId, currentOrganizationId);
+            const fetchedResumes = await resumeApi.getUserResumes(apiClient, currentUserId, currentOrganizationId);
             setResumes(fetchedResumes);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Failed to load resumes');
@@ -57,7 +59,7 @@ export default function Profile() {
         setUserDescriptionError(null);
 
         try {
-            const user = await jobApi.getUser(currentUserId);
+            const user = await jobApi.getUser(apiClient, currentUserId);
             setUserDescription(user.userDescription || '');
         } catch (err) {
             setUserDescriptionError(err instanceof Error ? err.message : 'Failed to load user description');
@@ -74,7 +76,7 @@ export default function Profile() {
         setUserDescriptionError(null);
 
         try {
-            await jobApi.updateUser(currentUserId, { userDescription: description });
+            await jobApi.updateUser(apiClient, currentUserId, { userDescription: description });
             setLastSaved(new Date());
         } catch (err) {
             setUserDescriptionError(err instanceof Error ? err.message : 'Failed to save user description');
@@ -82,7 +84,7 @@ export default function Profile() {
         } finally {
             setUserDescriptionSaving(false);
         }
-    }, [currentUserId]);
+    }, [apiClient, currentUserId]);
 
     useEffect(() => {
         loadResumes();
