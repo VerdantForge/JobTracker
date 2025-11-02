@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { jobApi } from '~/services/api';
+import { useApi } from '~/contexts/ApiContext';
 import type { JobPosting } from '~/types/job';
 import { AddJobDialog } from '~/components/AddJobDialog';
 import { CreateApplicationDialog } from '~/components/CreateApplicationDialog';
@@ -14,6 +15,7 @@ export function meta() {
 }
 
 export default function JobPostings() {
+    const apiClient = useApi();
     const [jobPostings, setJobPostings] = useState<JobPosting[]>([]);
     const [filteredPostings, setFilteredPostings] = useState<JobPosting[]>([]);
     const [loading, setLoading] = useState(true);
@@ -26,7 +28,7 @@ export default function JobPostings() {
     const loadJobPostings = async () => {
         try {
             setLoading(true);
-            const postings = await jobApi.getJobPostings();
+            const postings = await jobApi.getJobPostings(apiClient);
             setJobPostings(postings);
             setFilteredPostings(postings);
             setError(null);

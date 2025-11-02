@@ -10,6 +10,7 @@ import { ClerkProvider } from "@clerk/react-router";
 
 import type { Route } from "./+types/root";
 import { Navbar } from "./components/Navbar";
+import { ApiProvider } from "./contexts/ApiContext";
 import "./app.css";
 
 export const links: Route.LinksFunction = () => [
@@ -46,8 +47,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
 export default function App() {
     return (
         <ClerkProvider publishableKey={import.meta.env.VITE_CLERK_PUBLISHABLE_KEY}>
-            <Navbar />
-            <Outlet />
+            <ApiProvider>
+                <Navbar />
+                <Outlet />
+            </ApiProvider>
         </ClerkProvider>
     );
 }

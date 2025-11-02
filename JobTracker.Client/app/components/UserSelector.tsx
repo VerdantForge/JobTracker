@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { User, Plus, ChevronDown } from 'lucide-react';
 import { Link } from 'react-router';
 import { getUsers, createUser } from '~/services/api';
+import { useApi } from '~/contexts/ApiContext';
 import type { User as UserType } from '~/types/jobApplication';
 
 interface UserSelectorProps {
@@ -15,6 +16,7 @@ export const UserSelector: React.FC<UserSelectorProps> = ({
     onUserSelect,
     className = ''
 }) => {
+    const apiClient = useApi();
     const [users, setUsers] = useState<UserType[]>([]);
     const [isOpen, setIsOpen] = useState(false);
     const [isCreating, setIsCreating] = useState(false);
@@ -31,7 +33,7 @@ export const UserSelector: React.FC<UserSelectorProps> = ({
             setLoading(true);
             setError(null);
 
-            const fetchedUsers = await getUsers();
+            const fetchedUsers = await getUsers(apiClient);
             setUsers(fetchedUsers);
 
             // Auto-select the first user if none selected
@@ -63,6 +65,7 @@ export const UserSelector: React.FC<UserSelectorProps> = ({
 
         try {
             const newUser = await createUser(
+                apiClient,
                 newUserData.firstName,
                 newUserData.lastName,
                 newUserData.email

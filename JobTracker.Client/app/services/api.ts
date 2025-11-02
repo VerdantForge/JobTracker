@@ -11,6 +11,7 @@ import type {
     User
 } from '~/types/jobApplication';
 import type { Resume } from '~/types/resume';
+import { ApiClient, ApiError } from './api-client';
 
 // Backend User DTOs
 export interface UserDto {
@@ -45,228 +46,208 @@ export enum UserType {
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5138/api';
 
-class ApiError extends Error {
-    constructor(public status: number, message: string) {
-        super(message);
-        this.name = 'ApiError';
-    }
-}
-
-async function handleResponse<T>(response: Response): Promise<T> {
-    if (!response.ok) {
-        const errorText = await response.text();
-        throw new ApiError(response.status, errorText || 'API request failed');
-    }
-
-    if (response.status === 204) {
-        return {} as T;
-    }
-
-    return response.json();
-}
-
 export const jobApi = {
     // Job Postings - these are separate from applications
-    async getJobPostings(): Promise<JobPosting[]> {
-        const response = await fetch(`${API_BASE_URL}/jobpostings`);
-        return handleResponse<JobPosting[]>(response);
+    async getJobPostings(apiClient: ApiClient): Promise<JobPosting[]> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/jobpostings`);
+        return apiClient.handleJsonResponse<JobPosting[]>(response);
     },
 
-    async getJobPosting(id: string): Promise<JobPosting> {
-        const response = await fetch(`${API_BASE_URL}/jobpostings/${id}`);
-        return handleResponse<JobPosting>(response);
+    async getJobPosting(apiClient: ApiClient, id: string): Promise<JobPosting> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/jobpostings/${id}`);
+        return apiClient.handleJsonResponse<JobPosting>(response);
     },
 
-    async createJobPosting(data: CreateJobPostingDto): Promise<JobPosting> {
-        const response = await fetch(`${API_BASE_URL}/jobpostings`, {
+    async createJobPosting(apiClient: ApiClient, data: CreateJobPostingDto): Promise<JobPosting> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/jobpostings`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify(data),
         });
-        return handleResponse<JobPosting>(response);
+        return apiClient.handleJsonResponse<JobPosting>(response);
     },
 
-    async updateJobPosting(id: string, data: UpdateJobPostingDto): Promise<JobPosting> {
-        const response = await fetch(`${API_BASE_URL}/jobpostings/${id}`, {
+    async updateJobPosting(apiClient: ApiClient, id: string, data: UpdateJobPostingDto): Promise<JobPosting> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/jobpostings/${id}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify(data),
         });
-        return handleResponse<JobPosting>(response);
+        return apiClient.handleJsonResponse<JobPosting>(response);
     },
 
-    async deleteJobPosting(id: string): Promise<void> {
-        const response = await fetch(`${API_BASE_URL}/jobpostings/${id}`, {
+    async deleteJobPosting(apiClient: ApiClient, id: string): Promise<void> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/jobpostings/${id}`, {
             method: 'DELETE',
         });
-        await handleResponse<void>(response);
+        await apiClient.handleJsonResponse<void>(response);
     },
 
     // Job Applications - these have statuses and are what we track on the kanban
-    async getJobApplications(): Promise<JobApplication[]> {
-        const response = await fetch(`${API_BASE_URL}/jobapplications`);
-        return handleResponse<JobApplication[]>(response);
+    async getJobApplications(apiClient: ApiClient): Promise<JobApplication[]> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/jobapplications`);
+        return apiClient.handleJsonResponse<JobApplication[]>(response);
     },
 
-    async getJobApplication(id: string): Promise<JobApplication> {
-        const response = await fetch(`${API_BASE_URL}/jobapplications/${id}`);
-        return handleResponse<JobApplication>(response);
+    async getJobApplication(apiClient: ApiClient, id: string): Promise<JobApplication> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/jobapplications/${id}`);
+        return apiClient.handleJsonResponse<JobApplication>(response);
     },
 
-    async createJobApplication(data: CreateJobApplicationDto): Promise<JobApplication> {
-        const response = await fetch(`${API_BASE_URL}/jobapplications`, {
+    async createJobApplication(apiClient: ApiClient, data: CreateJobApplicationDto): Promise<JobApplication> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/jobapplications`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify(data),
         });
-        return handleResponse<JobApplication>(response);
+        return apiClient.handleJsonResponse<JobApplication>(response);
     },
 
-    async updateJobApplication(id: string, data: UpdateJobApplicationDto): Promise<JobApplication> {
-        const response = await fetch(`${API_BASE_URL}/jobapplications/${id}`, {
+    async updateJobApplication(apiClient: ApiClient, id: string, data: UpdateJobApplicationDto): Promise<JobApplication> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/jobapplications/${id}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify(data),
         });
-        return handleResponse<JobApplication>(response);
+        return apiClient.handleJsonResponse<JobApplication>(response);
     },
 
-    async updateApplicationStatus(id: string, data: UpdateApplicationStatusDto): Promise<JobApplication> {
-        const response = await fetch(`${API_BASE_URL}/jobapplications/${id}/status`, {
+    async updateApplicationStatus(apiClient: ApiClient, id: string, data: UpdateApplicationStatusDto): Promise<JobApplication> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/jobapplications/${id}/status`, {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify(data),
         });
-        return handleResponse<JobApplication>(response);
+        return apiClient.handleJsonResponse<JobApplication>(response);
     },
 
-    async addApplicationNote(id: string, data: AddApplicationNoteDto): Promise<JobApplication> {
-        const response = await fetch(`${API_BASE_URL}/jobapplications/${id}/notes`, {
+    async addApplicationNote(apiClient: ApiClient, id: string, data: AddApplicationNoteDto): Promise<JobApplication> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/jobapplications/${id}/notes`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify(data),
         });
-        return handleResponse<JobApplication>(response);
+        return apiClient.handleJsonResponse<JobApplication>(response);
     },
 
-    async scheduleFollowUp(id: string, data: ScheduleFollowUpDto): Promise<JobApplication> {
-        const response = await fetch(`${API_BASE_URL}/jobapplications/${id}/follow-up/schedule`, {
+    async scheduleFollowUp(apiClient: ApiClient, id: string, data: ScheduleFollowUpDto): Promise<JobApplication> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/jobapplications/${id}/follow-up/schedule`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify(data),
         });
-        return handleResponse<JobApplication>(response);
+        return apiClient.handleJsonResponse<JobApplication>(response);
     },
 
-    async recordFollowUp(id: string, data: RecordFollowUpDto): Promise<JobApplication> {
-        const response = await fetch(`${API_BASE_URL}/jobapplications/${id}/follow-up/record`, {
+    async recordFollowUp(apiClient: ApiClient, id: string, data: RecordFollowUpDto): Promise<JobApplication> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/jobapplications/${id}/follow-up/record`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify(data),
         });
-        return handleResponse<JobApplication>(response);
+        return apiClient.handleJsonResponse<JobApplication>(response);
     },
 
-    async deleteJobApplication(id: string): Promise<void> {
-        const response = await fetch(`${API_BASE_URL}/jobapplications/${id}`, {
+    async deleteJobApplication(apiClient: ApiClient, id: string): Promise<void> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/jobapplications/${id}`, {
             method: 'DELETE',
         });
-        await handleResponse<void>(response);
+        await apiClient.handleJsonResponse<void>(response);
     },
 
-    async assignJobApplication(id: string, assignedToUserId: string | null): Promise<void> {
-        const response = await fetch(`${API_BASE_URL}/jobapplications/${id}/assign`, {
+    async assignJobApplication(apiClient: ApiClient, id: string, assignedToUserId: string | null): Promise<void> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/jobapplications/${id}/assign`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify(assignedToUserId),
         });
-        await handleResponse<void>(response);
+        await apiClient.handleJsonResponse<void>(response);
     },
 
     // Companies
-    async getCompanies(): Promise<Company[]> {
-        const response = await fetch(`${API_BASE_URL}/companies`);
-        return handleResponse<Company[]>(response);
+    async getCompanies(apiClient: ApiClient): Promise<Company[]> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/companies`);
+        return apiClient.handleJsonResponse<Company[]>(response);
     },
 
-    async getCompany(id: string): Promise<Company> {
-        const response = await fetch(`${API_BASE_URL}/companies/${id}`);
-        return handleResponse<Company>(response);
+    async getCompany(apiClient: ApiClient, id: string): Promise<Company> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/companies/${id}`);
+        return apiClient.handleJsonResponse<Company>(response);
     },
 
-    async createCompany(data: { name: string; description?: string; location?: string; employeeCount?: number }): Promise<Company> {
-        const response = await fetch(`${API_BASE_URL}/companies`, {
+    async createCompany(apiClient: ApiClient, data: { name: string; description?: string; location?: string; employeeCount?: number }): Promise<Company> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/companies`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify(data),
         });
-        return handleResponse<Company>(response);
+        return apiClient.handleJsonResponse<Company>(response);
     },
 
     // Users
-    async getUsers(): Promise<UserDto[]> {
-        const response = await fetch(`${API_BASE_URL}/users`);
-        return handleResponse<UserDto[]>(response);
+    async getUsers(apiClient: ApiClient): Promise<UserDto[]> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/users`);
+        return apiClient.handleJsonResponse<UserDto[]>(response);
     },
 
-    async getUser(id: string): Promise<UserDto> {
-        const response = await fetch(`${API_BASE_URL}/users/${id}`);
-        return handleResponse<UserDto>(response);
+    async getUser(apiClient: ApiClient, id: string): Promise<UserDto> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/users/${id}`);
+        return apiClient.handleJsonResponse<UserDto>(response);
     },
 
-    async createUser(data: CreateUserDto): Promise<UserDto> {
-        const response = await fetch(`${API_BASE_URL}/users`, {
+    async createUser(apiClient: ApiClient, data: CreateUserDto): Promise<UserDto> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/users`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify(data),
         });
-        return handleResponse<UserDto>(response);
+        return apiClient.handleJsonResponse<UserDto>(response);
     },
 
-    async updateUser(id: string, data: UpdateUserDto): Promise<void> {
-        const response = await fetch(`${API_BASE_URL}/users/${id}`, {
+    async updateUser(apiClient: ApiClient, id: string, data: UpdateUserDto): Promise<void> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/users/${id}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify(data),
         });
-        await handleResponse<void>(response);
+        await apiClient.handleJsonResponse<void>(response);
     },
 
-    async deleteUser(id: string): Promise<void> {
-        const response = await fetch(`${API_BASE_URL}/users/${id}`, {
+    async deleteUser(apiClient: ApiClient, id: string): Promise<void> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/users/${id}`, {
             method: 'DELETE',
         });
-        await handleResponse<void>(response);
+        await apiClient.handleJsonResponse<void>(response);
     },
 
     // Organizations
-    async getOrganizations(): Promise<Array<{ id: string; name: string }>> {
-        const response = await fetch(`${API_BASE_URL}/organizations`);
-        return handleResponse<Array<{ id: string; name: string }>>(response);
+    async getOrganizations(apiClient: ApiClient): Promise<Array<{ id: string; name: string }>> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/organizations`);
+        return apiClient.handleJsonResponse<Array<{ id: string; name: string }>>(response);
     },
 };
 
@@ -293,53 +274,53 @@ function convertUserDtoToUser(userDto: UserDto): User {
 }
 
 // Helper function to get users in frontend User format
-export async function getUsers(): Promise<User[]> {
-    const userDtos = await jobApi.getUsers();
+export async function getUsers(apiClient: ApiClient): Promise<User[]> {
+    const userDtos = await jobApi.getUsers(apiClient);
     return userDtos.map(convertUserDtoToUser);
 }
 
 // Helper function to create user with frontend User format
-export async function createUser(firstName: string, lastName: string, email: string): Promise<User> {
+export async function createUser(apiClient: ApiClient, firstName: string, lastName: string, email: string): Promise<User> {
     const displayName = `${firstName} ${lastName}`;
-    const userDto = await jobApi.createUser({ displayName, type: UserType.Human, active: true });
+    const userDto = await jobApi.createUser(apiClient, { displayName, type: UserType.Human, active: true });
     return convertUserDtoToUser(userDto);
 }
 
 // Helper function to update application status
-export async function updateApplicationStatus(applicationId: string, newStatus: ApplicationStatus): Promise<JobApplication> {
-    return jobApi.updateApplicationStatus(applicationId, { status: newStatus });
+export async function updateApplicationStatus(apiClient: ApiClient, applicationId: string, newStatus: ApplicationStatus): Promise<JobApplication> {
+    return jobApi.updateApplicationStatus(apiClient, applicationId, { status: newStatus });
 }
 
 // Resume API
 export const resumeApi = {
-    async uploadResume(userId: string, organizationId: string, file: File, setAsDefault: boolean): Promise<Resume> {
+    async uploadResume(apiClient: ApiClient, userId: string, organizationId: string, file: File, setAsDefault: boolean): Promise<Resume> {
         const formData = new FormData();
         formData.append('userId', userId);
         formData.append('organizationId', organizationId);
         formData.append('setAsDefault', setAsDefault.toString());
         formData.append('file', file);
 
-        const response = await fetch(`${API_BASE_URL}/resumes/upload`, {
+        const response = await apiClient.fetch(`${API_BASE_URL}/resumes/upload`, {
             method: 'POST',
             body: formData,
         });
-        return handleResponse<Resume>(response);
+        return apiClient.handleJsonResponse<Resume>(response);
     },
 
-    async getUserResumes(userId: string, organizationId: string): Promise<Resume[]> {
-        const response = await fetch(
+    async getUserResumes(apiClient: ApiClient, userId: string, organizationId: string): Promise<Resume[]> {
+        const response = await apiClient.fetch(
             `${API_BASE_URL}/resumes/user/${userId}?organizationId=${organizationId}`
         );
-        return handleResponse<Resume[]>(response);
+        return apiClient.handleJsonResponse<Resume[]>(response);
     },
 
-    async getResumeMetadata(id: string): Promise<Resume> {
-        const response = await fetch(`${API_BASE_URL}/resumes/${id}`);
-        return handleResponse<Resume>(response);
+    async getResumeMetadata(apiClient: ApiClient, id: string): Promise<Resume> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/resumes/${id}`);
+        return apiClient.handleJsonResponse<Resume>(response);
     },
 
-    async downloadResume(id: string, fileName: string): Promise<void> {
-        const response = await fetch(`${API_BASE_URL}/resumes/${id}/download`);
+    async downloadResume(apiClient: ApiClient, id: string, fileName: string): Promise<void> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/resumes/${id}/download`);
         if (!response.ok) {
             throw new ApiError(response.status, 'Failed to download resume');
         }
@@ -355,17 +336,17 @@ export const resumeApi = {
         document.body.removeChild(a);
     },
 
-    async setDefaultResume(id: string): Promise<Resume> {
-        const response = await fetch(`${API_BASE_URL}/resumes/${id}/set-default`, {
+    async setDefaultResume(apiClient: ApiClient, id: string): Promise<Resume> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/resumes/${id}/set-default`, {
             method: 'PATCH',
         });
-        return handleResponse<Resume>(response);
+        return apiClient.handleJsonResponse<Resume>(response);
     },
 
-    async deleteResume(id: string): Promise<void> {
-        const response = await fetch(`${API_BASE_URL}/resumes/${id}`, {
+    async deleteResume(apiClient: ApiClient, id: string): Promise<void> {
+        const response = await apiClient.fetch(`${API_BASE_URL}/resumes/${id}`, {
             method: 'DELETE',
         });
-        await handleResponse<void>(response);
+        await apiClient.handleJsonResponse<void>(response);
     },
 };

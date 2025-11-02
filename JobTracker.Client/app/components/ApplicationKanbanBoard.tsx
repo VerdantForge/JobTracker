@@ -11,6 +11,7 @@ import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { JobApplication } from '~/types/jobApplication';
 import { ApplicationStatus, getApplicationStatusDisplayName, getApplicationStatusColor } from '~/types/jobApplication';
 import { jobApi, updateApplicationStatus } from '~/services/api';
+import { useApi } from '~/contexts/ApiContext';
 import { ApplicationCard } from './ApplicationCard';
 import { ApplicationColumn } from './ApplicationColumn';
 import { ApplicationDetailsDialog } from './ApplicationDetailsDialog';
@@ -36,6 +37,7 @@ const COLUMN_CONFIG = [
 ];
 
 export const ApplicationKanbanBoard = forwardRef<ApplicationKanbanBoardRef, ApplicationKanbanBoardProps>(({ className = '' }, ref) => {
+    const apiClient = useApi();
     const [applications, setApplications] = useState<JobApplication[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -53,7 +55,7 @@ export const ApplicationKanbanBoard = forwardRef<ApplicationKanbanBoardRef, Appl
     const loadApplications = async () => {
         try {
             setLoading(true);
-            const applicationsData = await jobApi.getJobApplications();
+            const applicationsData = await jobApi.getJobApplications(apiClient);
             setApplications(applicationsData);
             setError(null);
         } catch (err) {
@@ -98,7 +100,7 @@ export const ApplicationKanbanBoard = forwardRef<ApplicationKanbanBoardRef, Appl
 
         // Update in backend
         try {
-            await updateApplicationStatus(applicationId, newStatus);
+            await updateApplicationStatus(apiClient, applicationId, newStatus);
         } catch (err) {
             // Revert local state on error
             setApplications(prevApplications =>
