@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { jobApi } from '~/services/api';
+import { useApi } from '~/contexts/ApiContext';
 import type { JobPosting } from '~/types/job';
 import type { CreateJobApplicationDto } from '~/types/jobApplication';
 import { ApplicationStatus } from '~/types/jobApplication';
@@ -18,6 +19,7 @@ export const CreateApplicationDialog: React.FC<CreateApplicationDialogProps> = (
     onClose,
     onApplicationCreated
 }) => {
+    const apiClient = useApi();
     const [formData, setFormData] = useState<Partial<CreateJobApplicationDto>>({
         organizationId: jobPosting.organizationId || '',
         jobPostingId: jobPosting.id,
@@ -57,7 +59,7 @@ export const CreateApplicationDialog: React.FC<CreateApplicationDialogProps> = (
         setError(null);
 
         try {
-            await jobApi.createJobApplication(formData as CreateJobApplicationDto);
+            await jobApi.createJobApplication(apiClient, formData as CreateJobApplicationDto);
             onApplicationCreated();
             onClose();
         } catch (err) {

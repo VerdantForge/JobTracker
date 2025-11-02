@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Edit, Save, Calendar, Clock, User, Building2, MapPin, UserCheck } from 'lucide-react';
 import { jobApi } from '~/services/api';
+import { useApi } from '~/contexts/ApiContext';
 import type { JobApplication, UpdateJobApplicationDto } from '~/types/jobApplication';
 import { ApplicationStatus, getApplicationStatusDisplayName } from '~/types/jobApplication';
 import type { UserDto } from '~/services/api';
@@ -16,6 +17,7 @@ export const ApplicationDetailsDialog: React.FC<ApplicationDetailsDialogProps> =
     onClose,
     onApplicationUpdate
 }) => {
+    const apiClient = useApi();
     const [isEditing, setIsEditing] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -37,7 +39,7 @@ export const ApplicationDetailsDialog: React.FC<ApplicationDetailsDialogProps> =
     useEffect(() => {
         const fetchUsers = async () => {
             try {
-                const fetchedUsers = await jobApi.getUsers();
+                const fetchedUsers = await jobApi.getUsers(apiClient);
                 const activeUsers = fetchedUsers.filter(user => user.active);
                 setUsers(activeUsers);
             } catch (err) {
@@ -54,7 +56,7 @@ export const ApplicationDetailsDialog: React.FC<ApplicationDetailsDialogProps> =
         setError(null);
 
         try {
-            await jobApi.updateJobApplication(application.id, formData);
+            await jobApi.updateJobApplication(apiClient, application.id, formData);
             onApplicationUpdate();
             setIsEditing(false);
         } catch (err) {
@@ -88,7 +90,7 @@ export const ApplicationDetailsDialog: React.FC<ApplicationDetailsDialogProps> =
         setError(null);
 
         try {
-            await jobApi.assignJobApplication(application.id, newAssignedUserId);
+            await jobApi.assignJobApplication(apiClient, application.id, newAssignedUserId);
             setSelectedAssignedUserId(newAssignedUserId);
             onApplicationUpdate();
         } catch (err) {
@@ -207,15 +209,15 @@ export const ApplicationDetailsDialog: React.FC<ApplicationDetailsDialogProps> =
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Applicant</label>
                                 <div className="text-sm text-gray-900 flex items-center">
                                     <User className="w-4 h-4 mr-1 text-gray-500" />
-                                    {application.applicantUser?.displayName || 'Unknown'}
+                                    {application.applicantUser ? `${application.applicantUser.firstName} ${application.applicantUser.lastName}` : 'Unknown'}
                                 </div>
                             </div>
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Assigned To</label>
                                 <div className="text-sm text-gray-900 flex items-center">
                                     <UserCheck className="w-4 h-4 mr-1 text-gray-500" />
-                                    {application.assignedToUser?.displayName || 
-                                        (selectedAssignedUserId ? users.find(u => u.id === selectedAssignedUserId)?.displayName : null) || 
+                                    {application.assignedToUser ? `${application.assignedToUser.firstName} ${application.assignedToUser.lastName}` :
+                                        (selectedAssignedUserId ? users.find(u => u.id === selectedAssignedUserId)?.displayName : null) ||
                                         'Unassigned'}
                                 </div>
                             </div>

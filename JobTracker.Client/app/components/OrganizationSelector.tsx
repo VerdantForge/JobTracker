@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Building2, ChevronDown } from 'lucide-react';
 import { jobApi } from '~/services/api';
+import { useApi } from '~/contexts/ApiContext';
 
 interface Organization {
     id: string;
@@ -18,6 +19,7 @@ export const OrganizationSelector: React.FC<OrganizationSelectorProps> = ({
     onOrganizationSelect,
     className = ''
 }) => {
+    const apiClient = useApi();
     const [organizations, setOrganizations] = useState<Organization[]>([]);
     const [isOpen, setIsOpen] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -28,7 +30,7 @@ export const OrganizationSelector: React.FC<OrganizationSelectorProps> = ({
             setLoading(true);
             setError(null);
 
-            const fetchedOrganizations = await jobApi.getOrganizations();
+            const fetchedOrganizations = await jobApi.getOrganizations(apiClient);
             setOrganizations(fetchedOrganizations);
 
             // Auto-select the first organization if none selected

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import type { Company, CreateJobPostingDto } from '~/types/job';
 import { ApplicationType, ContractType } from '~/types/job';
 import { jobApi } from '~/services/api';
+import { useApi } from '~/contexts/ApiContext';
 import {
     X,
     Save,
@@ -34,6 +35,7 @@ const CONTRACT_TYPE_LABELS = {
 };
 
 export function AddJobDialog({ onClose, onJobCreated }: AddJobDialogProps) {
+    const apiClient = useApi();
     const [companies, setCompanies] = useState<Company[]>([]);
     const [loading, setLoading] = useState(false);
     const [showCreateCompany, setShowCreateCompany] = useState(false);
@@ -56,7 +58,7 @@ export function AddJobDialog({ onClose, onJobCreated }: AddJobDialogProps) {
 
     const loadCompanies = async () => {
         try {
-            const companiesData = await jobApi.getCompanies();
+            const companiesData = await jobApi.getCompanies(apiClient);
             setCompanies(companiesData);
 
             // If there are companies, select the first one by default
@@ -96,7 +98,7 @@ export function AddJobDialog({ onClose, onJobCreated }: AddJobDialogProps) {
 
         setLoading(true);
         try {
-            await jobApi.createJobPosting({
+            await jobApi.createJobPosting(apiClient, {
                 ...formData,
                 publishedAt: new Date().toISOString(),
             });
@@ -126,7 +128,7 @@ export function AddJobDialog({ onClose, onJobCreated }: AddJobDialogProps) {
 
         setLoading(true);
         try {
-            const newCompany = await jobApi.createCompany({
+            const newCompany = await jobApi.createCompany(apiClient, {
                 name: newCompanyName.trim(),
                 description: '',
                 location: '',
