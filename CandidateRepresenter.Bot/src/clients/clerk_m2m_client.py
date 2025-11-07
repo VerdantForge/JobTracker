@@ -47,19 +47,21 @@ class ClerkM2MClient:
             api_base_url: Clerk API base URL (defaults to settings)
             token_lifetime_seconds: How long tokens should be valid (default: 3600 = 1 hour)
         """
-        self.machine_secret_key = (
-            machine_secret_key or settings.clerk_machine_secret_key
-        )
+        # Validate secret key before falling back to settings
+        if machine_secret_key is None:
+            machine_secret_key = settings.clerk_machine_secret_key
+
+        if not machine_secret_key:
+            raise ValueError(
+                "CLERK_MACHINE_SECRET_KEY must be set in environment or passed as parameter"
+            )
+
+        self.machine_secret_key = machine_secret_key
         self.api_base_url = (api_base_url or settings.clerk_api_base_url).rstrip("/")
         self.token_lifetime_seconds = token_lifetime_seconds
 
         self._cached_token: Optional[M2MToken] = None
         self._token_expiry: Optional[datetime] = None
-
-        if not self.machine_secret_key:
-            raise ValueError(
-                "CLERK_MACHINE_SECRET_KEY must be set in environment or passed as parameter"
-            )
 
     async def get_token(self, force_refresh: bool = False) -> str:
         """Get a valid M2M token, creating or refreshing as needed.

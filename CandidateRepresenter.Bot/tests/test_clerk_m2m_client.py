@@ -41,8 +41,13 @@ async def test_clerk_m2m_client_initialization():
 @pytest.mark.asyncio
 async def test_clerk_m2m_client_requires_secret_key():
     """Test ClerkM2MClient raises error without secret key."""
-    with pytest.raises(ValueError, match="CLERK_MACHINE_SECRET_KEY"):
-        ClerkM2MClient(machine_secret_key=None)
+    # Mock settings to return None for the secret key
+    with patch("src.clients.clerk_m2m_client.settings") as mock_settings:
+        mock_settings.clerk_machine_secret_key = None
+        mock_settings.clerk_api_base_url = "https://api.clerk.com/v1"
+
+        with pytest.raises(ValueError, match="CLERK_MACHINE_SECRET_KEY"):
+            ClerkM2MClient(machine_secret_key=None)
 
 
 @pytest.mark.asyncio
@@ -105,6 +110,11 @@ async def test_get_token_uses_cached_token(mock_token_response):
         # First call creates token
         token1 = await client.get_token()
         assert token1 == "mt_test_token_secret"
+        assert client._cached_token is not None
+        assert client._token_expiry is not None
+
+        # Manually ensure expiry is well in the future to avoid race conditions
+        client._token_expiry = datetime.utcnow() + timedelta(hours=1)
 
         # Second call should use cache
         token2 = await client.get_token()
