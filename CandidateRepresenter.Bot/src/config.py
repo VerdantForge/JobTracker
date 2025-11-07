@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     jobtracker_api_timeout: float = 30.0
     jobtracker_api_max_retries: int = 3
 
+    # Clerk M2M Authentication
+    clerk_machine_secret_key: str | None = None
+    clerk_api_base_url: str = "https://api.clerk.com/v1"
+
     # OpenAI configuration
     openai_api_key: str | None = None
     openai_model: str = "gpt-4o"

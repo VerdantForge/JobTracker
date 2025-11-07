@@ -3,6 +3,7 @@ using Amazon.Runtime;
 using JobTracker.Middleware;
 using JobTracker.Persistence;
 using JobTracker.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -26,6 +27,13 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
     });
 builder.Services.AddEndpointsApiExplorer();
+
+// Register Clerk M2M token service
+builder.Services.AddHttpClient<IClerkM2MTokenService, ClerkM2MTokenService>((sp, client) =>
+{
+    client.BaseAddress = new Uri("https://api.clerk.com/v1/");
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
 
 // Configure Clerk JWT authentication
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -88,7 +96,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 return Task.CompletedTask;
             }
         };
-    });
+    })
+    .AddScheme<AuthenticationSchemeOptions, ClerkM2MAuthenticationHandler>(
+        "ClerkM2M",
+        options => { });
 
 builder.Services.AddAuthorization(options =>
 {
