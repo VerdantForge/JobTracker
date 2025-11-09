@@ -172,17 +172,29 @@ builder.Services.AddSwaggerGen(config =>
         Description = "A .NET Web API for tracking job applications, companies, and user information"
     });
 
-    // Add JWT Bearer authentication to Swagger
+    // Define JWT Bearer authentication for user tokens
     config.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
-        Description = "JWT Authorization header using the Bearer scheme. Enter your token in the text input below.",
+        Description = "JWT Authorization header for user authentication. Enter your JWT token from Clerk (without 'Bearer' prefix).",
         Name = "Authorization",
         In = ParameterLocation.Header,
         Type = SecuritySchemeType.Http,
-        Scheme = "Bearer",
+        Scheme = "bearer",
         BearerFormat = "JWT"
     });
 
+    // Define M2M token authentication for service-to-service communication
+    config.AddSecurityDefinition("M2M", new OpenApiSecurityScheme
+    {
+        Description = "M2M token for service-to-service authentication. Enter your M2M token from Clerk (starts with 'mt_', without 'Bearer' prefix).",
+        Name = "Authorization",
+        In = ParameterLocation.Header,
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "M2M Token"
+    });
+
+    // Configure security requirement to accept either JWT or M2M authentication
     config.AddSecurityRequirement(new OpenApiSecurityRequirement
     {
         {
@@ -192,6 +204,17 @@ builder.Services.AddSwaggerGen(config =>
                 {
                     Type = ReferenceType.SecurityScheme,
                     Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        },
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "M2M"
                 }
             },
             Array.Empty<string>()
