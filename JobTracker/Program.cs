@@ -35,71 +35,104 @@ builder.Services.AddHttpClient<IClerkM2MTokenService, ClerkM2MTokenService>((sp,
     client.Timeout = TimeSpan.FromSeconds(10);
 });
 
-// Configure Clerk JWT authentication
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
+// Configure Clerk authentication with PolicyScheme to route between JWT and M2M handlers
+builder.Services.AddAuthentication(options =>
+{
+    // Set PolicyScheme as the default scheme
+    options.DefaultScheme = "SmartBearer";
+    options.DefaultChallengeScheme = "SmartBearer";
+})
+.AddPolicyScheme("SmartBearer", "Smart Bearer Token Router", options =>
+{
+    options.ForwardDefaultSelector = context =>
     {
-        var authority = builder.Configuration["Clerk:Authority"];
-        options.Authority = authority;
-
-        options.TokenValidationParameters = new TokenValidationParameters
+        // Extract token from Authorization header
+        var authHeader = context.Request.Headers.Authorization.FirstOrDefault();
+        if (string.IsNullOrEmpty(authHeader))
         {
-            ValidateIssuer = true,
-            ValidIssuer = authority,
-            ValidateAudience = false, // Clerk doesn't use audience by default
-            ValidAlgorithms = new[] { "RS256" }, // Explicit algorithm as recommended by Clerk
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            NameClaimType = "name",
-            RoleClaimType = "role"
-        };
+            return JwtBearerDefaults.AuthenticationScheme; // Default to JWT
+        }
 
-        options.Events = new JwtBearerEvents
+        var token = authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+            ? authHeader.Substring("Bearer ".Length).Trim()
+            : authHeader;
+
+        // Route based on token prefix
+        if (token.StartsWith("mt_", StringComparison.OrdinalIgnoreCase))
         {
-            OnAuthenticationFailed = context =>
-            {
-                var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
-                logger.LogError(context.Exception, "Authentication failed");
-                return Task.CompletedTask;
-            },
-            OnTokenValidated = context =>
-            {
-                var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
-                var config = context.HttpContext.RequestServices.GetRequiredService<IConfiguration>();
-                var env = context.HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>();
+            var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
+            logger.LogDebug("Routing to ClerkM2M handler for M2M token");
+            return "ClerkM2M";
+        }
 
-                // Validate azp (authorized parties) claim for CSRF protection
-                // Only enforced in production or when explicitly configured
-                var enforceAzp = config.GetValue<bool>("Clerk:EnforceAuthorizedParties", !env.IsDevelopment());
+        var jwtLogger = context.RequestServices.GetRequiredService<ILogger<Program>>();
+        jwtLogger.LogDebug("Routing to JWT Bearer handler for user token");
+        return JwtBearerDefaults.AuthenticationScheme;
+    };
+})
+.AddJwtBearer(options =>
+{
+    var authority = builder.Configuration["Clerk:Authority"];
+    options.Authority = authority;
 
-                if (enforceAzp)
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidIssuer = authority,
+        ValidateAudience = false, // Clerk doesn't use audience by default
+        ValidAlgorithms = new[] { "RS256" }, // Explicit algorithm as recommended by Clerk
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        NameClaimType = "name",
+        RoleClaimType = "role"
+    };
+
+    options.Events = new JwtBearerEvents
+    {
+        OnAuthenticationFailed = context =>
+        {
+            var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
+            logger.LogError(context.Exception, "JWT authentication failed");
+            return Task.CompletedTask;
+        },
+        OnTokenValidated = context =>
+        {
+            var logger = context.HttpContext.RequestServices.GetRequiredService<ILogger<Program>>();
+            var config = context.HttpContext.RequestServices.GetRequiredService<IConfiguration>();
+            var env = context.HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>();
+
+            // Validate azp (authorized parties) claim for CSRF protection
+            // Only enforced in production or when explicitly configured
+            var enforceAzp = config.GetValue<bool>("Clerk:EnforceAuthorizedParties", !env.IsDevelopment());
+
+            if (enforceAzp)
+            {
+                var authorizedParties = config.GetSection("Clerk:AuthorizedParties").Get<string[]>() ?? Array.Empty<string>();
+                var azp = context.Principal?.FindFirst("azp")?.Value;
+
+                if (azp != null && authorizedParties.Length > 0 && !authorizedParties.Contains(azp))
                 {
-                    var authorizedParties = config.GetSection("Clerk:AuthorizedParties").Get<string[]>() ?? Array.Empty<string>();
-                    var azp = context.Principal?.FindFirst("azp")?.Value;
-
-                    if (azp != null && authorizedParties.Length > 0 && !authorizedParties.Contains(azp))
-                    {
-                        logger.LogWarning("Token rejected: Invalid azp claim '{Azp}'. Allowed parties: {AllowedParties}",
-                            azp, string.Join(", ", authorizedParties));
-                        context.Fail($"Invalid authorized party: {azp}");
-                        return Task.CompletedTask;
-                    }
-
-                    if (authorizedParties.Length > 0)
-                    {
-                        logger.LogDebug("Token azp claim validated: {Azp}", azp ?? "(none)");
-                    }
+                    logger.LogWarning("Token rejected: Invalid azp claim '{Azp}'. Allowed parties: {AllowedParties}",
+                        azp, string.Join(", ", authorizedParties));
+                    context.Fail($"Invalid authorized party: {azp}");
+                    return Task.CompletedTask;
                 }
 
-                logger.LogInformation("Token validated for user: {UserId}",
-                    context.Principal?.FindFirst("sub")?.Value ?? "Unknown");
-                return Task.CompletedTask;
+                if (authorizedParties.Length > 0)
+                {
+                    logger.LogDebug("Token azp claim validated: {Azp}", azp ?? "(none)");
+                }
             }
-        };
-    })
-    .AddScheme<AuthenticationSchemeOptions, ClerkM2MAuthenticationHandler>(
-        "ClerkM2M",
-        options => { });
+
+            logger.LogInformation("JWT token validated for user: {UserId}",
+                context.Principal?.FindFirst("sub")?.Value ?? "Unknown");
+            return Task.CompletedTask;
+        }
+    };
+})
+.AddScheme<AuthenticationSchemeOptions, ClerkM2MAuthenticationHandler>(
+    "ClerkM2M",
+    options => { });
 
 builder.Services.AddAuthorization(options =>
 {
