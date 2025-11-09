@@ -129,14 +129,14 @@ class ClerkM2MClient:
         Raises:
             httpx.HTTPStatusError: If token creation fails
         """
-        url = f"{self.api_base_url}/m2m_tokens/create"
+        url = f"{self.api_base_url}/m2m_tokens"
 
         headers = {
             "Authorization": f"Bearer {self.machine_secret_key}",
             "Content-Type": "application/json",
         }
 
-        payload = {"secondsUntilExpiration": self.token_lifetime_seconds}
+        payload = {"seconds_until_expiration": self.token_lifetime_seconds}
 
         async with httpx.AsyncClient() as client:
             try:
