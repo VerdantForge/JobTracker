@@ -326,9 +326,20 @@ class JobTrackerClient:
         # Ensure parent directory exists
         save_path.parent.mkdir(parents=True, exist_ok=True)
 
+        # Prepare headers with M2M token if authentication is enabled
+        headers = {}
+        if self._m2m_client:
+            try:
+                token = await self._m2m_client.get_token()
+                headers["Authorization"] = f"Bearer {token}"
+                logger.debug("Added M2M token to download request headers")
+            except Exception as e:
+                logger.error("Failed to get M2M token for download: %s", e)
+                raise
+
         # Download with streaming to handle large files
         async with self._client.stream(
-            "GET", f"/api/resumes/{resume_id}/download"
+            "GET", f"/api/resumes/{resume_id}/download", headers=headers
         ) as response:
             response.raise_for_status()
 
