@@ -148,6 +148,24 @@ async def test_get_question_examples_success(
     app_id = str(mock_application.id)
     base_url = settings.jobtracker_api_url
 
+    # Mock Clerk M2M token endpoint (required for authentication)
+    httpx_mock.add_response(
+        url="https://api.clerk.com/v1/m2m_tokens",
+        json={
+            "id": "mt_test123",
+            "subject": "mch_bot123",
+            "scopes": ["mch_api456"],
+            "claims": None,
+            "revoked": False,
+            "revocationReason": None,
+            "expired": False,
+            "expiration": int((datetime.now(timezone.utc).timestamp() + 3600) * 1000),
+            "createdAt": int(datetime.now(timezone.utc).timestamp() * 1000),
+            "updatedAt": int(datetime.now(timezone.utc).timestamp() * 1000),
+            "token": "mt_test_token_secret",
+        },
+    )
+
     # Mock API responses
     httpx_mock.add_response(
         url=f"{base_url}/api/jobapplications/{app_id}",
@@ -184,6 +202,24 @@ async def test_get_question_examples_missing_organization(httpx_mock):
     """Test error handling when organization ID is missing."""
     app_id = str(uuid4())
     base_url = settings.jobtracker_api_url
+
+    # Mock Clerk M2M token endpoint (required for authentication)
+    httpx_mock.add_response(
+        url="https://api.clerk.com/v1/m2m_tokens",
+        json={
+            "id": "mt_test123",
+            "subject": "mch_bot123",
+            "scopes": ["mch_api456"],
+            "claims": None,
+            "revoked": False,
+            "revocationReason": None,
+            "expired": False,
+            "expiration": int((datetime.now(timezone.utc).timestamp() + 3600) * 1000),
+            "createdAt": int(datetime.now(timezone.utc).timestamp() * 1000),
+            "updatedAt": int(datetime.now(timezone.utc).timestamp() * 1000),
+            "token": "mt_test_token_secret",
+        },
+    )
 
     # Create a mock response with null organization_id
     mock_response = {

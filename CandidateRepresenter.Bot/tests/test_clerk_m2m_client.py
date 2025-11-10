@@ -79,7 +79,7 @@ async def test_get_token_creates_new_token(mock_token_response):
         # Verify API was called correctly
         mock_client.post.assert_called_once()
         call_args = mock_client.post.call_args
-        assert "m2m_tokens/create" in call_args[0][0]
+        assert "m2m_tokens" in call_args[0][0]
 
         # Verify headers include auth
         headers = call_args[1]["headers"]
