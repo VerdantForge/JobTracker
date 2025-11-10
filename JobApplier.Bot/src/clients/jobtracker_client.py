@@ -10,6 +10,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..config import settings
+from .clerk_m2m_client import ClerkM2MClient
 
 logger = logging.getLogger(__name__)
 
@@ -102,13 +103,14 @@ class JobApplicationDto(BaseModel):
 
 
 class JobTrackerClient:
-    """Async HTTP client for JobTracker API."""
+    """Async HTTP client for JobTracker API with M2M authentication."""
 
     def __init__(
         self,
         base_url: str | None = None,
         timeout: float | None = None,
         max_retries: int | None = None,
+        enable_m2m_auth: bool = True,
     ):
         """Initialize the JobTracker client.
 
@@ -116,11 +118,26 @@ class JobTrackerClient:
             base_url: Base URL for the JobTracker API (defaults to settings)
             timeout: Request timeout in seconds (defaults to settings)
             max_retries: Maximum number of retries for failed requests (defaults to settings)
+            enable_m2m_auth: Whether to enable M2M authentication (default: True)
         """
         self.base_url = base_url or settings.jobtracker_api_url
         self.timeout = timeout or settings.jobtracker_api_timeout
         self.max_retries = max_retries or settings.jobtracker_api_max_retries
         self._client: httpx.AsyncClient | None = None
+
+        # Initialize M2M client if authentication is enabled and credentials are available
+        self.enable_m2m_auth = enable_m2m_auth
+        self._m2m_client: ClerkM2MClient | None = None
+        if enable_m2m_auth and settings.clerk_machine_secret_key:
+            try:
+                self._m2m_client = ClerkM2MClient()
+                logger.info("M2M authentication enabled for JobTracker API")
+            except ValueError as e:
+                logger.warning("M2M authentication not available: %s", e)
+        elif enable_m2m_auth:
+            logger.warning(
+                "M2M authentication enabled but CLERK_MACHINE_SECRET_KEY not set"
+            )
 
     async def __aenter__(self):
         """Async context manager entry."""
@@ -138,7 +155,7 @@ class JobTrackerClient:
             self._client = None
 
     async def _request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
-        """Make an HTTP request with retries.
+        """Make an HTTP request with retries and M2M authentication.
 
         Args:
             method: HTTP method
@@ -156,6 +173,18 @@ class JobTrackerClient:
                 "Client not initialized. Use 'async with' context manager."
             )
 
+        # Add M2M token to headers if authentication is enabled
+        if self._m2m_client:
+            try:
+                token = await self._m2m_client.get_token()
+                headers = kwargs.get("headers", {})
+                headers["Authorization"] = f"Bearer {token}"
+                kwargs["headers"] = headers
+                logger.debug("Added M2M token to request headers")
+            except Exception as e:
+                logger.error("Failed to get M2M token: %s", e)
+                raise
+
         last_exception = None
         for attempt in range(self.max_retries):
             try:
@@ -163,7 +192,20 @@ class JobTrackerClient:
                 response.raise_for_status()
                 return response
             except httpx.HTTPStatusError as e:
-                # Don't retry client errors (4xx)
+                # If we get 401 and have M2M auth, try refreshing the token once
+                if e.response.status_code == 401 and self._m2m_client and attempt == 0:
+                    logger.warning("Got 401, refreshing M2M token and retrying")
+                    try:
+                        token = await self._m2m_client.get_token(force_refresh=True)
+                        headers = kwargs.get("headers", {})
+                        headers["Authorization"] = f"Bearer {token}"
+                        kwargs["headers"] = headers
+                        continue  # Retry with new token
+                    except Exception as refresh_error:
+                        logger.error("Failed to refresh M2M token: %s", refresh_error)
+                        raise e
+
+                # Don't retry other client errors (4xx)
                 if 400 <= e.response.status_code < 500:
                     logger.error(
                         f"Client error ({e.response.status_code}) for {method} {path}: {e.response.text}"

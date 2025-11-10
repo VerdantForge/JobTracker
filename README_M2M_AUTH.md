@@ -1,10 +1,10 @@
 # M2M Token Authentication Setup Guide
 
-This guide explains how to set up Machine-to-Machine (M2M) authentication between CandidateRepresenter.Bot and the JobTracker API using Clerk.
+This guide explains how to set up Machine-to-Machine (M2M) authentication between the bot services (CandidateRepresenter.Bot and JobApplier.Bot) and the JobTracker API using Clerk.
 
 ## Overview
 
-The JobTracker API is now protected with Clerk M2M token authentication. Services like CandidateRepresenter.Bot must authenticate using M2M tokens to access the API.
+The JobTracker API is now protected with Clerk M2M token authentication. Services like CandidateRepresenter.Bot and JobApplier.Bot must authenticate using M2M tokens to access the API.
 
 ### Architecture
 
@@ -31,6 +31,17 @@ The JobTracker API is now protected with Clerk M2M token authentication. Service
 │    - Use existing JWKS validation   │
 │ 4. Proceed with request             │
 └─────────────────────────────────────┘
+             ▲
+             │ HTTP Request
+             │ Authorization: Bearer mt_xxx
+┌────────────┴────────────────────────┐
+│ JobApplier.Bot (Python)             │
+│                                     │
+│ 1. Load CLERK_MACHINE_SECRET_KEY    │
+│ 2. On startup: Create M2M token     │
+│ 3. Cache token for session (1 hour) │
+│ 4. Attach to all API requests       │
+└─────────────────────────────────────┘
 ```
 
 ## Setup Instructions
@@ -47,22 +58,35 @@ The JobTracker API is now protected with Clerk M2M token authentication. Service
    - **Important:** Copy and save the machine secret key (starts with `ak_`)
    - You'll need this for the Bot's `.env` file
 
-3. **Create JobTracker.API machine:**
+3. **Create JobApplier.Bot machine:**
+   - Click "Add machine"
+   - Name: `JobApplier.Bot`
+   - Description: "Python bot for job application automation"
+   - Click "Create"
+   - **Important:** Copy and save the machine secret key (starts with `ak_`)
+   - You'll need this for the Bot's `.env` file
+
+4. **Create JobTracker.API machine:**
    - Click "Add machine"
    - Name: `JobTracker.API`
    - Description: ".NET Web API for job tracking"
-   - In the "Scopes" section, select `CandidateRepresenter.Bot`
+   - In the "Scopes" section, select both `CandidateRepresenter.Bot` and `JobApplier.Bot`
    - Click "Create"
    - **Important:** Copy and save the machine secret key (starts with `ak_`)
    - You'll need this for the API's `appsettings.json` file
 
-4. **Configure bi-directional communication:**
+5. **Configure bi-directional communication:**
    - Find `CandidateRepresenter.Bot` in the list
    - Click "Edit machine"
    - In the "Scopes" section, select `JobTracker.API`
    - Click "Update"
+   
+   - Find `JobApplier.Bot` in the list
+   - Click "Edit machine"
+   - In the "Scopes" section, select `JobTracker.API`
+   - Click "Update"
 
-Both machines can now create tokens to authenticate with each other.
+All machines can now create tokens to authenticate with each other.
 
 ### 2. Configure CandidateRepresenter.Bot
 
@@ -90,7 +114,33 @@ JOBTRACKER_API_URL=http://localhost:5000
    - Refresh tokens automatically before expiration
    - Retry with fresh token on 401 responses
 
-### 3. Configure JobTracker API
+### 3. Configure JobApplier.Bot
+
+1. **Update environment variables:**
+
+```bash
+cd JobApplier.Bot
+cp .env.example .env
+```
+
+2. **Edit `.env` file:**
+
+```bash
+# Clerk M2M Authentication
+CLERK_MACHINE_SECRET_KEY=ak_your_actual_secret_key_here
+CLERK_API_BASE_URL=https://api.clerk.com/v1
+
+# JobTracker API Configuration
+JOBTRACKER_API_URL=http://localhost:5138
+```
+
+3. **The JobTrackerClient will automatically:**
+   - Create M2M tokens on initialization
+   - Cache tokens for 1 hour (with 5-minute safety buffer)
+   - Refresh tokens automatically before expiration
+   - Retry with fresh token on 401 responses
+
+### 4. Configure JobTracker API
 
 The API needs its own machine secret key to authenticate with Clerk when verifying tokens.
 
@@ -127,7 +177,7 @@ cp appsettings.Development.json.example appsettings.Development.json
 
 ## Usage
 
-### Python (CandidateRepresenter.Bot)
+### Python (CandidateRepresenter.Bot & JobApplier.Bot)
 
 The authentication is automatic when using the `JobTrackerClient`:
 
@@ -139,6 +189,10 @@ async with JobTrackerClient() as client:
     # Automatically adds M2M token to all requests
     application = await client.get_job_application(application_id)
     user = await client.get_user(user_id)
+    
+    # For JobApplier.Bot: Additional operations
+    await client.update_status(application_id, status=2)  # Mark as Submitted
+    await client.download_resume(resume_id, save_path)
 ```
 
 **To disable M2M authentication (for testing):**
@@ -167,11 +221,13 @@ Clerk charges for M2M tokens:
 
 With 1-hour token lifetime and session-based caching:
 - **CandidateRepresenter.Bot**: ~$0.024/day (1 token/hour × 24 hours)
+- **JobApplier.Bot**: ~$0.024/day (1 token/hour × 24 hours)
+- **Total Bot Token Creation**: ~$0.048/day
 - **API verifications**: Variable based on request volume
 
 ### Logging
 
-**Python side (CandidateRepresenter.Bot):**
+**Python side (Both Bots):**
 ```
 INFO: M2M authentication enabled for JobTracker API
 INFO: Creating new M2M token (lifetime: 3600s)

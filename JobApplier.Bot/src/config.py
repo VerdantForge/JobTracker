@@ -38,6 +38,12 @@ class Settings(BaseSettings):
         default="http://localhost:8000", alias="CANDIDATE_REPRESENTER_URL"
     )
 
+    # Clerk M2M Authentication
+    clerk_machine_secret_key: str = Field(default="", alias="CLERK_MACHINE_SECRET_KEY")
+    clerk_api_base_url: str = Field(
+        default="https://api.clerk.com/v1", alias="CLERK_API_BASE_URL"
+    )
+
     # Storage Configuration
     temp_resume_dir: str = Field(default="./temp/resumes", alias="TEMP_RESUME_DIR")
     cleanup_temp_files: bool = Field(default=True, alias="CLEANUP_TEMP_FILES")
