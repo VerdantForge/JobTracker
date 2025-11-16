@@ -142,7 +142,10 @@ def mock_interview_context_with_questions(mock_job_posting, mock_company):
 
 @pytest.mark.asyncio
 async def test_get_question_examples_success(
-    httpx_mock, mock_application, mock_interview_context_with_questions
+    mock_clerk_credentials,
+    httpx_mock,
+    mock_application,
+    mock_interview_context_with_questions,
 ):
     """Test successful retrieval of question examples."""
     app_id = str(mock_application.id)
@@ -198,7 +201,9 @@ async def test_get_question_examples_invalid_uuid():
 
 
 @pytest.mark.asyncio
-async def test_get_question_examples_missing_organization(httpx_mock):
+async def test_get_question_examples_missing_organization(
+    mock_clerk_credentials, httpx_mock
+):
     """Test error handling when organization ID is missing."""
     app_id = str(uuid4())
     base_url = settings.jobtracker_api_url
