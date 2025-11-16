@@ -22,18 +22,6 @@ from testcontainers.core.waiting_utils import wait_for_logs
 from testcontainers.core.network import Network
 
 
-@pytest.fixture
-def mock_clerk_credentials(monkeypatch):
-    """
-    Set mock Clerk credentials for testing.
-
-    This ensures M2M authentication is enabled during tests,
-    making behavior consistent between local and CI environments.
-    """
-    monkeypatch.setenv("CLERK_MACHINE_SECRET_KEY", "test_clerk_secret_key")
-    monkeypatch.setenv("CLERK_API_BASE_URL", "https://api.clerk.com/v1")
-
-
 @pytest.fixture(scope="session")
 def docker_network():
     """
