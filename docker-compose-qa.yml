@@ -1,0 +1,234 @@
+# Fully packaged service as would be deployed in QA environment
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:17.6
+    container_name: jobtracker-postgres
+    environment:
+      POSTGRES_DB: jobtracker
+      POSTGRES_USER: jobtracker
+      POSTGRES_PASSWORD: jobtracker_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U jobtracker -d jobtracker" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - jobtracker-network
+
+  # PostgreSQL Web UI (optional)
+  pgweb:
+    image: sosedoff/pgweb
+    container_name: jobtracker-pgweb
+    depends_on:
+      - postgres
+    environment:
+      DATABASE_URL: postgres://jobtracker:jobtracker_dev_password@postgres:5432/jobtracker?sslmode=disable
+    command: [ "--bind=0.0.0.0", "--listen=8081" ]
+    ports:
+      - "8081:8081"
+    networks:
+      - jobtracker-network
+
+  # MinIO S3-compatible Object Storage
+  minio:
+    image: minio/minio:latest
+    container_name: jobtracker-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    ports:
+      - "9000:9000" # S3 API
+      - "9001:9001" # Web Console
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:9000/minio/health/live" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - jobtracker-network
+
+  # MinIO Client - Initialize buckets
+  minio-init:
+    image: minio/mc:latest
+    container_name: jobtracker-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c " /usr/bin/mc alias set myminio http://minio:9000 minioadmin minioadmin123; /usr/bin/mc mb myminio/resumes --ignore-existing; /usr/bin/mc anonymous set download myminio/resumes; exit 0; "
+    networks:
+      - jobtracker-network
+
+  # RabbitMQ Message Broker
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: jobtracker-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: jobtracker
+      RABBITMQ_DEFAULT_PASS: jobtracker_dev_password
+    ports:
+      - "5672:5672" # AMQP protocol
+      - "15672:15672" # Management UI
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "ping" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - jobtracker-network
+
+  # JobTracker API (.NET)
+  jobtracker-api:
+    build:
+      context: .
+      dockerfile: JobTracker/Dockerfile
+    container_name: jobtracker-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:5000
+      - ConnectionStrings__DefaultConnection=Host=postgres;Database=jobtracker;Username=jobtracker;Password=jobtracker_dev_password
+      - S3__ServiceUrl=http://minio:9000
+      - RabbitMQ__Host=rabbitmq
+      - RabbitMQ__Username=jobtracker
+      - RabbitMQ__Password=jobtracker_dev_password
+    ports:
+      - "5000:5000"
+    networks:
+      - jobtracker-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:5000/swagger/index.html" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # JobTracker Client (React)
+  jobtracker-client:
+    build:
+      context: ./JobTracker.Client
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_URL=http://localhost:5000/api
+        - VITE_CANDIDATE_BOT_URL=http://localhost:8001
+        - VITE_APPLIER_BOT_URL=http://localhost:8002
+        - VITE_FORMMOCK_URL=http://localhost:8003
+    container_name: jobtracker-client
+    depends_on:
+      - jobtracker-api
+    ports:
+      - "3000:3000"
+    networks:
+      - jobtracker-network
+
+  # CandidateRepresenter Bot (Python FastAPI)
+  candidate-bot:
+    build:
+      context: ./CandidateRepresenter.Bot
+      dockerfile: Dockerfile
+    container_name: candidate-bot
+    depends_on:
+      - jobtracker-api
+    env_file:
+      - ./CandidateRepresenter.Bot/.env
+    environment:
+      - JOBTRACKER_API_URL=http://jobtracker-api:5000
+    ports:
+      - "8001:8001"
+    networks:
+      - jobtracker-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8001/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # JobApplier Bot (Python with Browser Automation)
+  applier-bot:
+    build:
+      context: ./JobApplier.Bot
+      dockerfile: Dockerfile
+    container_name: applier-bot
+    depends_on:
+      - jobtracker-api
+    env_file:
+      - ./JobApplier.Bot/.env
+    environment:
+      - JOBTRACKER_API_URL=http://jobtracker-api:5000
+    ports:
+      - "8002:8002"
+    networks:
+      - jobtracker-network
+    # Browser automation may need additional capabilities
+    shm_size: '2gb'
+
+  # JobIngestor (Python Scraper)
+  job-ingestor:
+    build:
+      context: ./JobIngestor.JobUp
+    container_name: jobtracker-job-ingestor
+    depends_on:
+      postgres:
+        condition: service_healthy
+      jobtracker-api:
+        condition: service_healthy
+    environment:
+      - TZ=Europe/Zurich
+      - PYTHONUNBUFFERED=1
+      - JOBTRACKER_API_URL=http://jobtracker-api:5000
+    volumes:
+      - ./JobIngestor.JobUp/config.yml:/app/config.yml:ro
+      - job_ingestor_data:/app/scraped_data
+    networks:
+      - jobtracker-network
+    restart: unless-stopped
+    # Note: Healthcheck requires curl in the container, which we haven't added yet
+    # You can add this once health check endpoint is implemented
+
+    # FormMocks (Python Flask)
+  formmock:
+    build:
+      context: ./FormMocks/JobUpEasyApply
+      dockerfile: Dockerfile
+    container_name: formmock
+    ports:
+      - "8003:8003"
+    networks:
+      - jobtracker-network
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8003/api/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  postgres_data:
+  minio_data:
+  rabbitmq_data:
+  job_ingestor_data:
+
+
+networks:
+  jobtracker-network:
+    driver: bridge

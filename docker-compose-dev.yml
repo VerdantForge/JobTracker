@@ -1,0 +1,115 @@
+# Only supporting services needed for local development and testing
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:17.6
+    container_name: jobtracker-postgres
+    environment:
+      POSTGRES_DB: jobtracker
+      POSTGRES_USER: jobtracker
+      POSTGRES_PASSWORD: jobtracker_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U jobtracker -d jobtracker" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - jobtracker-network
+
+  # PostgreSQL Web UI (optional)
+  pgweb:
+    image: sosedoff/pgweb
+    container_name: jobtracker-pgweb
+    depends_on:
+      - postgres
+    environment:
+      DATABASE_URL: postgres://jobtracker:jobtracker_dev_password@postgres:5432/jobtracker?sslmode=disable
+    command: [ "--bind=0.0.0.0", "--listen=8081" ]
+    ports:
+      - "8081:8081"
+    networks:
+      - jobtracker-network
+
+  # MinIO S3-compatible Object Storage
+  minio:
+    image: minio/minio:latest
+    container_name: jobtracker-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    ports:
+      - "9000:9000" # S3 API
+      - "9001:9001" # Web Console
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:9000/minio/health/live" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - jobtracker-network
+
+  # MinIO Client - Initialize buckets
+  minio-init:
+    image: minio/mc:latest
+    container_name: jobtracker-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c " /usr/bin/mc alias set myminio http://minio:9000 minioadmin minioadmin123; /usr/bin/mc mb myminio/resumes --ignore-existing; /usr/bin/mc anonymous set download myminio/resumes; exit 0; "
+    networks:
+      - jobtracker-network
+
+  # RabbitMQ Message Broker
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: jobtracker-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: jobtracker
+      RABBITMQ_DEFAULT_PASS: jobtracker_dev_password
+    ports:
+      - "5672:5672" # AMQP protocol
+      - "15672:15672" # Management UI
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "ping" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - jobtracker-network
+
+  # FormMock - JobUp EasyApply Mock for Testing
+  formmock:
+    build:
+      context: ./FormMocks/JobUpEasyApply
+    container_name: jobtracker-formmock
+    ports:
+      - "8003:8003"
+    environment:
+      - FLASK_ENV=development
+    networks:
+      - jobtracker-network
+
+volumes:
+  postgres_data:
+  minio_data:
+  rabbitmq_data:
+
+
+networks:
+  jobtracker-network:
+    driver: bridge

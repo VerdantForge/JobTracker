@@ -1,0 +1,64 @@
+target_search_urls:
+  - "https://www.jobup.ch/en/jobs/?publication-date=7&region=30&region=33&region=34&region=42&region=52&region=57&term=key%20account"
+
+# Scheduler configuration for periodic scraping
+scheduler:
+  # Enable/disable scheduled scraping
+  enabled: true
+  
+  # Timezone for scheduling (important for cron expressions)
+  timezone: "Europe/Zurich"
+  
+  # Run scrape job immediately on startup
+  run_on_startup: false
+  
+  # Interval-based scheduling (run every X hours/minutes)
+  interval:
+    hours: 24    # Run every 6 hours
+    minutes: 0  # Additional minutes (optional)
+  
+  # Alternative: Cron-based scheduling (comment out interval and use this instead)
+  # cron:
+  #   expression: "0 2 * * *"  # Daily at 2 AM
+  #   # expression: "0 */6 * * *"  # Every 6 hours
+  #   # expression: "0 8,14,20 * * *"  # Three times a day: 8 AM, 2 PM, 8 PM
+
+# Scraper behavior configuration
+scraper:
+  # Delay between HTTP requests (be respectful to the server)
+  delay_between_requests: 1.0
+  
+  # Maximum retry attempts for failed requests
+  max_retries: 3
+
+# JobTracker backend upload configuration
+jobtracker_upload:
+  # Enable/disable upload to JobTracker backend
+  enabled: true
+  
+  # JobTracker API base URL
+  # For Docker (docker-compose-qa.yml): use http://jobtracker-api:5000
+  # For local development: use http://localhost:5138 or http://host.docker.internal:5138
+  base_url: "http://jobtracker-api:5000"
+  
+  # Request timeout in seconds
+  timeout: 30
+  
+  # Upload behavior settings
+  behavior:
+    # Skip jobs that already exist (no updates)
+    skip_existing: false
+    
+    # Update existing jobs with new data
+    update_existing: true
+    
+    # Batch size for uploads (future enhancement)
+    batch_size: 10
+  
+  # Authentication settings (for future use)
+  # auth:
+  #   type: "bearer"  # bearer, api_key, basic
+  #   token: "your_token_here"
+  #   # or for API key auth:
+  #   # api_key: "your_api_key"
+  #   # header_name: "X-API-Key"
